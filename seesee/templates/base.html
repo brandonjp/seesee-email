@@ -1,11 +1,22 @@
 <!DOCTYPE html>
-<html lang="en" class="h-full" x-data="{ darkMode: localStorage.getItem('theme') === 'dark' || (!localStorage.getItem('theme') && window.matchMedia('(prefers-color-scheme: dark)').matches), theme: localStorage.getItem('seesee-theme') || 'mint' }" :class="{ 'dark': darkMode }" :data-theme="theme" @theme-change.window="theme = $event.detail">
+<html lang="en" class="h-full" x-data="{ darkMode: localStorage.getItem('theme') === 'dark' || (!localStorage.getItem('theme') && window.matchMedia('(prefers-color-scheme: dark)').matches), theme: localStorage.getItem('seesee-theme') || 'mint' }" :class="{ 'dark': darkMode }" :data-theme="theme" @theme-change.window="theme = $event.detail.key; if ($event.detail.mode) { darkMode = $event.detail.mode === 'dark'; localStorage.setItem('theme', $event.detail.mode); }">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token_for(request) }}">
     <title>{% block title %}SeeSee{% endblock %}</title>
     <link rel="stylesheet" href="/static/style.css">
+    <script>
+        // Apply the saved mode and theme before first paint; Alpine takes over once loaded.
+        (function () {
+            var root = document.documentElement, mode = localStorage.getItem('theme');
+            var dark = mode ? mode === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+            root.classList.toggle('dark', dark);
+            root.dataset.theme = localStorage.getItem('seesee-theme') || 'mint';
+        })();
+    </script>
+    <!-- The CDN script defines `tailwind`, so it must load before the config below. -->
+    <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
             darkMode: 'class',
@@ -15,12 +26,21 @@
                         accent: 'rgb(var(--color-accent) / <alpha-value>)',
                         paper: 'rgb(var(--color-paper) / <alpha-value>)',
                         'accent-contrast': 'rgb(var(--color-accent-contrast) / <alpha-value>)',
-                    }
+                        // Dark-mode page, card, and border shades. Dark themes override these in style.css.
+                        gray: {
+                            700: 'rgb(var(--color-gray-700) / <alpha-value>)',
+                            800: 'rgb(var(--color-gray-800) / <alpha-value>)',
+                            900: 'rgb(var(--color-gray-900) / <alpha-value>)',
+                        },
+                    },
+                    // Accent used as text: bright accents get a darker shade on light backgrounds.
+                    textColor: {
+                        accent: 'rgb(var(--color-accent-text, var(--color-accent)) / <alpha-value>)',
+                    },
                 }
             }
         }
     </script>
-    <script src="https://cdn.tailwindcss.com"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
     <style>[x-cloak] { display: none !important; }</style>
     <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">

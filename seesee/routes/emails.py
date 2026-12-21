@@ -312,6 +312,7 @@ async def preview_email(email_id: str) -> HTMLResponse:
         "<!DOCTYPE html>\n"
         '<html><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width,initial-scale=1">'
+        '<meta name="referrer" content="no-referrer"><base target="_blank">'
         "<style>body{margin:0;padding:16px;font-family:sans-serif;}</style>"
         "</head><body>\n"
         f"{body}\n"

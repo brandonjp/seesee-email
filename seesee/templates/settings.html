@@ -4,16 +4,11 @@
 <div class="space-y-6">
     <h1 class="text-2xl font-bold">Settings</h1>
 
-    <p class="text-sm text-gray-500 dark:text-gray-400">
-        Settings are configured via environment variables and are <span class="font-medium text-gray-700 dark:text-gray-300">read-only</span> in this UI.
-        Restart the server after changing any <code class="px-1 py-0.5 bg-gray-100 dark:bg-gray-700 rounded text-xs font-mono">SEESEE_*</code> variable.
-    </p>
-
     <!-- Appearance / Theme -->
     <div class="rounded-xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-5">
         <h2 class="text-sm font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-4">Appearance</h2>
         <p class="text-sm text-gray-500 dark:text-gray-400 mb-4">
-            Choose a color theme. Your selection is saved in this browser.
+            Applies right away and is saved in this browser.
         </p>
         <div x-data="{
             current: localStorage.getItem('seesee-theme') || 'mint',
@@ -22,30 +17,30 @@
                 { key: 'indigo',           name: 'Indigo',          accent: '#6366F1', paper: '#F1F5F9' },
                 { key: 'rose',             name: 'Rose',            accent: '#F43F5E', paper: '#FFF1F2' },
                 { key: 'amber',            name: 'Amber',           accent: '#F59E0B', paper: '#FFFBEB' },
-                { key: 'nord',             name: 'Nord',            accent: '#88C0D0', paper: '#2E3440' },
-                { key: 'gruvbox',          name: 'Gruvbox',         accent: '#8EC07C', paper: '#282828' },
-                { key: 'dracula',          name: 'Dracula',         accent: '#BD93F9', paper: '#282A36' },
-                { key: 'monokai',          name: 'Monokai',         accent: '#A6E22E', paper: '#272822' },
-                { key: 'tomorrow-night',   name: 'Tomorrow Night',  accent: '#81A2BE', paper: '#1D1F21' },
-                { key: 'rosepine',         name: 'Rosé Pine',       accent: '#31748F', paper: '#191724' },
-                { key: 'catppuccin',       name: 'Catppuccin',      accent: '#89B4FA', paper: '#1E1E2E' },
-                { key: 'obsidian',         name: 'Obsidian',        accent: '#5E6AD2', paper: '#141414' },
-                { key: 'solarized-light',  name: 'Solarized Light', accent: '#268BD2', paper: '#FDF6E3' },
-                { key: 'paper',            name: 'Paper',           accent: '#3B6E8C', paper: '#FAFAF7' },
-                { key: 'aqua',             name: 'Aqua Classic',    accent: '#0066CC', paper: '#E8E8E8' },
-                { key: 'blueprint',        name: 'Blueprint',       accent: '#00D4FF', paper: '#1A2980' },
-                { key: 'terminal',         name: 'Terminal Green',  accent: '#00FF41', paper: '#0A0F0A' },
-                { key: 'amber-terminal',   name: 'Amber Terminal',  accent: '#FFCC00', paper: '#080400' },
-                { key: 'vhs',              name: 'VHS',             accent: '#CC00FF', paper: '#0A0A14' },
-                { key: 'os9',              name: 'Mac OS 9',        accent: '#6666CC', paper: '#C8C8C8' },
-                { key: 'win95',            name: 'Windows 95',      accent: '#000080', paper: '#C0C0C0' },
-                { key: 'rad',              name: 'Rad',             accent: '#FF006E', paper: '#0D0D0D' }
+                { key: 'nord',             name: 'Nord',            accent: '#88C0D0', paper: '#2E3440', mode: 'dark' },
+                { key: 'gruvbox',          name: 'Gruvbox',         accent: '#8EC07C', paper: '#282828', mode: 'dark' },
+                { key: 'dracula',          name: 'Dracula',         accent: '#BD93F9', paper: '#282A36', mode: 'dark' },
+                { key: 'monokai',          name: 'Monokai',         accent: '#A6E22E', paper: '#272822', mode: 'dark' },
+                { key: 'tomorrow-night',   name: 'Tomorrow Night',  accent: '#81A2BE', paper: '#1D1F21', mode: 'dark' },
+                { key: 'rosepine',         name: 'Rosé Pine',       accent: '#31748F', paper: '#191724', mode: 'dark' },
+                { key: 'catppuccin',       name: 'Catppuccin',      accent: '#89B4FA', paper: '#1E1E2E', mode: 'dark' },
+                { key: 'obsidian',         name: 'Obsidian',        accent: '#5E6AD2', paper: '#141414', mode: 'dark' },
+                { key: 'solarized-light',  name: 'Solarized Light', accent: '#268BD2', paper: '#FDF6E3', mode: 'light' },
+                { key: 'paper',            name: 'Paper',           accent: '#3B6E8C', paper: '#FAFAF7', mode: 'light' },
+                { key: 'aqua',             name: 'Aqua Classic',    accent: '#0066CC', paper: '#E8E8E8', mode: 'light' },
+                { key: 'blueprint',        name: 'Blueprint',       accent: '#00D4FF', paper: '#1A2980', mode: 'dark' },
+                { key: 'terminal',         name: 'Terminal Green',  accent: '#00FF41', paper: '#0A0F0A', mode: 'dark' },
+                { key: 'amber-terminal',   name: 'Amber Terminal',  accent: '#FFCC00', paper: '#080400', mode: 'dark' },
+                { key: 'vhs',              name: 'VHS',             accent: '#CC00FF', paper: '#0A0A14', mode: 'dark' },
+                { key: 'os9',              name: 'Mac OS 9',        accent: '#6666CC', paper: '#C8C8C8', mode: 'light' },
+                { key: 'win95',            name: 'Windows 95',      accent: '#000080', paper: '#C0C0C0', mode: 'light' },
+                { key: 'rad',              name: 'Rad',             accent: '#FF006E', paper: '#0D0D0D', mode: 'dark' }
             ],
             pick(key) {
                 this.current = key;
                 localStorage.setItem('seesee-theme', key);
-                /* Notify root Alpine component to update :data-theme on <html> */
-                this.$dispatch('theme-change', key);
+                /* Root Alpine component on <html> applies the theme, plus dark/light mode if the theme implies one */
+                this.$dispatch('theme-change', { key, mode: this.themes.find(t => t.key === key).mode });
             }
         }" class="grid grid-cols-3 sm:grid-cols-5 gap-3">
             <template x-for="t in themes" :key="t.key">
@@ -72,9 +67,11 @@
         </div>
     </div>
 
+    <div class="grid gap-6 lg:grid-cols-2">
     <!-- Retention Configuration -->
     <div class="rounded-xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-5">
-        <h2 class="text-sm font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-4">Retention Configuration</h2>
+        <h2 class="text-sm font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-2">Retention Configuration</h2>
+        <p class="text-sm text-gray-500 dark:text-gray-400 mb-2">Set with environment variables. Restart the server after a change.</p>
         <div class="divide-y divide-gray-200 dark:divide-gray-700">
             <div class="flex items-center justify-between py-3">
                 <div>
@@ -124,13 +121,12 @@
                 <span class="text-sm font-semibold">{{ (db_size_bytes / 1048576) | round(1) }} MB</span>
             </div>
         </div>
-    </div>
 
-    <!-- Run Cleanup Now -->
-    <div class="rounded-xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-5">
-        <h2 class="text-sm font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-4">Manual Cleanup</h2>
+        <!-- Run Cleanup Now -->
+        <div class="mt-2 pt-4 border-t border-gray-200 dark:border-gray-700">
+        <h3 class="text-sm font-medium mb-1">Manual cleanup</h3>
         <p class="text-sm text-gray-500 dark:text-gray-400 mb-4">
-            Trigger an immediate retention cleanup cycle. This will delete emails that exceed the configured retention limits.
+            Deletes emails over the retention limits now instead of waiting for the next scheduled run.
         </p>
         <div x-data="{ running: false }">
             <button @click="running = true; fetch('/settings/cleanup', { method: 'POST', headers: { 'X-CSRF-Token': document.querySelector('meta[name=csrf-token]').content } }).then(r => { running = false; if (r.redirected) window.location = r.url; else window.location = '/settings?cleanup=1'; }).catch(() => { running = false; showToast('Cleanup failed', 'error'); })"
@@ -142,14 +138,24 @@
                 <span x-show="running">Running...</span>
             </button>
         </div>
+        </div>
+    </div>
     </div>
 
     <!-- API Keys (management keys) -->
-    <div class="rounded-xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-5">
-        <h2 class="text-sm font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-4">API Keys</h2>
-        <p class="text-sm text-gray-500 dark:text-gray-400 mb-4">
-            Management keys authenticate automation and agents against the REST API (<code class="px-1 py-0.5 bg-gray-100 dark:bg-gray-700 rounded text-xs font-mono">ss_mgmt_</code> Bearer tokens). They are separate from per-app API keys.
-        </p>
+    <div class="rounded-xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-5" x-data="{ creating: {{ 'true' if flash.key_error else 'false' }} }">
+        <div class="flex flex-wrap items-start justify-between gap-3 mb-4">
+            <div class="max-w-2xl">
+                <h2 class="text-sm font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-2">Management API Keys</h2>
+                <p class="text-sm text-gray-500 dark:text-gray-400">
+                    For scripts and agents that manage this SeeSee instance through the REST API or MCP. To send email logs from an app, use that app's own key from its page.
+                </p>
+            </div>
+            <button type="button" x-show="!creating" @click="creating = true; $nextTick(() => $refs.keyLabel.focus())" class="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-contrast hover:bg-accent/90 active:bg-accent/80 transition-colors">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                New key
+            </button>
+        </div>
 
         {% if flash.new_mgmt_key %}
         <div class="rounded-lg border-2 border-accent bg-accent/5 p-4 mb-4 space-y-2">
@@ -169,7 +175,65 @@
         </div>
         {% endif %}
 
-        <div class="overflow-x-auto mb-5">
+        <!-- Create form -->
+        <form x-show="creating" x-cloak action="/settings/keys" method="post" class="mb-5 space-y-5 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/40 p-4">
+            <div class="grid gap-4 sm:grid-cols-3">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token_for(request) }}">
+                <div class="sm:col-span-2">
+                    <label for="key-label" class="block text-sm font-medium mb-1">Label</label>
+                    <input x-ref="keyLabel" id="key-label" type="text" name="label" required placeholder="What will use this key?" class="block w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 px-3 py-2 text-sm focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent">
+                </div>
+                <div>
+                    <label for="key-expires" class="block text-sm font-medium mb-1">Expires</label>
+                    <select id="key-expires" name="expires" class="block w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 px-3 py-2 text-sm focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent">
+                        <option value="30">30 days</option>
+                        <option value="90" selected>90 days</option>
+                        <option value="365">365 days</option>
+                        <option value="never">Never</option>
+                    </select>
+                </div>
+            </div>
+            <fieldset>
+                <legend class="text-sm font-medium mb-2">What can this key do?</legend>
+                <div class="grid gap-3 sm:grid-cols-2">
+                    <label class="flex items-start gap-3 rounded-lg border border-gray-200 dark:border-gray-600 p-3 cursor-pointer hover:border-gray-400 transition-colors has-[:checked]:border-accent has-[:checked]:bg-accent/10">
+                        <input type="checkbox" name="scopes" value="emails:read" checked class="mt-0.5 h-4 w-4 shrink-0 accent-accent">
+                        <span class="min-w-0">
+                            <span class="flex flex-wrap items-center gap-x-2 text-sm font-medium">Read emails <code class="text-xs font-normal text-gray-500 dark:text-gray-400">emails:read</code></span>
+                            <span class="mt-0.5 block text-xs text-gray-500 dark:text-gray-400">Search and view all logged email.</span>
+                        </span>
+                    </label>
+                    <label class="flex items-start gap-3 rounded-lg border border-gray-200 dark:border-gray-600 p-3 cursor-pointer hover:border-gray-400 transition-colors has-[:checked]:border-accent has-[:checked]:bg-accent/10">
+                        <input type="checkbox" name="scopes" value="apps:read" checked class="mt-0.5 h-4 w-4 shrink-0 accent-accent">
+                        <span class="min-w-0">
+                            <span class="flex flex-wrap items-center gap-x-2 text-sm font-medium">View apps <code class="text-xs font-normal text-gray-500 dark:text-gray-400">apps:read</code></span>
+                            <span class="mt-0.5 block text-xs text-gray-500 dark:text-gray-400">List apps and their settings.</span>
+                        </span>
+                    </label>
+                    <label class="flex items-start gap-3 rounded-lg border border-gray-200 dark:border-gray-600 p-3 cursor-pointer hover:border-gray-400 transition-colors has-[:checked]:border-accent has-[:checked]:bg-accent/10">
+                        <input type="checkbox" name="scopes" value="apps:write" class="mt-0.5 h-4 w-4 shrink-0 accent-accent">
+                        <span class="min-w-0">
+                            <span class="flex flex-wrap items-center gap-x-2 text-sm font-medium">Manage apps <code class="text-xs font-normal text-gray-500 dark:text-gray-400">apps:write</code></span>
+                            <span class="mt-0.5 block text-xs text-gray-500 dark:text-gray-400">Create and edit apps and mint app keys. App keys can read that app&#39;s email, so this reaches all email here.</span>
+                        </span>
+                    </label>
+                    <label class="flex items-start gap-3 rounded-lg border border-gray-200 dark:border-gray-600 p-3 cursor-pointer hover:border-gray-400 transition-colors has-[:checked]:border-red-500 has-[:checked]:bg-red-500/10">
+                        <input type="checkbox" name="scopes" value="apps:delete" class="mt-0.5 h-4 w-4 shrink-0 accent-accent">
+                        <span class="min-w-0">
+                            <span class="flex flex-wrap items-center gap-x-2 text-sm font-medium">Delete apps <code class="text-xs font-normal text-gray-500 dark:text-gray-400">apps:delete</code></span>
+                            <span class="mt-0.5 block text-xs text-red-600 dark:text-red-400">Destructive: deletes apps and purges all their email.</span>
+                        </span>
+                    </label>
+                </div>
+            </fieldset>
+            <div class="flex gap-2">
+                <button type="submit" class="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-contrast hover:bg-accent/90 active:bg-accent/80 transition-colors">Create key</button>
+                <button type="button" @click="creating = false" class="inline-flex items-center gap-2 rounded-lg border border-gray-300 dark:border-gray-600 px-4 py-2 text-sm font-medium hover:bg-gray-50 active:bg-gray-100 dark:hover:bg-gray-700 dark:active:bg-gray-700 transition-colors">Cancel</button>
+            </div>
+        </form>
+
+        {% if mgmt_keys %}
+        <div class="overflow-x-auto">
             <table class="w-full text-sm">
                 <thead>
                     <tr class="text-left text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wider border-b border-gray-200 dark:border-gray-700">
@@ -208,64 +272,17 @@
                             {% endif %}
                         </td>
                     </tr>
-                    {% else %}
-                    <tr>
-                        <td colspan="7" class="py-4 text-center text-gray-400 dark:text-gray-500">No management keys yet.</td>
-                    </tr>
                     {% endfor %}
                 </tbody>
             </table>
         </div>
-
-        <form action="/settings/keys" method="post" class="space-y-4 border-t border-gray-200 dark:border-gray-700 pt-4">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token_for(request) }}">
-            <div>
-                <label class="block text-sm font-medium mb-1">Label</label>
-                <input type="text" name="label" required
-                       class="block w-full max-w-sm rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 px-3 py-2 text-sm focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent">
-            </div>
-            <div>
-                <label class="block text-sm font-medium mb-2">Scopes</label>
-                <div class="space-y-2">
-                    <label class="flex items-center gap-2 text-sm">
-                        <input type="checkbox" name="scopes" value="emails:read" checked class="rounded border-gray-300 dark:border-gray-600 text-accent focus:ring-accent">
-                        emails:read
-                    </label>
-                    <label class="flex items-center gap-2 text-sm">
-                        <input type="checkbox" name="scopes" value="apps:read" checked class="rounded border-gray-300 dark:border-gray-600 text-accent focus:ring-accent">
-                        apps:read
-                    </label>
-                    <div>
-                        <label class="flex items-center gap-2 text-sm">
-                            <input type="checkbox" name="scopes" value="apps:write" class="rounded border-gray-300 dark:border-gray-600 text-accent focus:ring-accent">
-                            apps:write
-                        </label>
-                        <p class="ml-6 text-xs text-gray-400 dark:text-gray-500">Can mint app keys — transitively grants access to all email in this instance</p>
-                    </div>
-                    <div>
-                        <label class="flex items-center gap-2 text-sm">
-                            <input type="checkbox" name="scopes" value="apps:delete" class="rounded border-gray-300 dark:border-gray-600 text-accent focus:ring-accent">
-                            apps:delete
-                        </label>
-                        <p class="ml-6 text-xs font-medium text-red-600 dark:text-red-400">Destructive: can delete apps and purge all their email</p>
-                    </div>
-                </div>
-            </div>
-            <div>
-                <label class="block text-sm font-medium mb-1">Expires</label>
-                <select name="expires"
-                        class="block w-full max-w-xs rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 px-3 py-2 text-sm focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent">
-                    <option value="30">30 days</option>
-                    <option value="90" selected>90 days</option>
-                    <option value="365">365 days</option>
-                    <option value="never">Never</option>
-                </select>
-            </div>
-            <div>
-                <button type="submit"
-                        class="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-contrast hover:bg-accent/90 active:bg-accent/80 transition-colors">Create Key</button>
-            </div>
-        </form>
+        {% else %}
+        <div x-show="!creating" class="rounded-lg border border-dashed border-gray-300 dark:border-gray-600 px-4 py-8 text-center">
+            <svg class="mx-auto w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/></svg>
+            <p class="mt-2 text-sm font-medium">No management keys yet</p>
+            <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Create one when a script or agent needs access.</p>
+        </div>
+        {% endif %}
     </div>
 </div>
 {% endblock %}

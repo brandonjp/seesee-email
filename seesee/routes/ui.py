@@ -5,6 +5,7 @@ import json
 import math
 import secrets
 import uuid
+from datetime import timedelta
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Query, Request, status
 from fastapi.responses import HTMLResponse, RedirectResponse
@@ -28,7 +29,14 @@ from seesee.dependencies import require_session
 from seesee.helpers import VALID_BODY_STORAGE_MODES
 from seesee.retention import run_cleanup
 from seesee.search import normalize_fts_query
-from seesee.timezone import iso_in_days, utc_cutoff_iso, utc_now_iso
+from seesee.timezone import (
+    display_day_start_utc,
+    display_now,
+    format_for_display,
+    iso_in_days,
+    utc_cutoff_iso,
+    utc_now_iso,
+)
 
 router = APIRouter(tags=["ui"])
 
@@ -279,14 +287,17 @@ async def dashboard(request: Request, user: str = Depends(require_session)) -> H
         for row in await cursor.fetchall()
     ]
 
-    # Daily volume for last 30 days (for sparkline)
+    # Daily volume for the last 30 display-timezone days, including days with no email
+    today = display_now().date()
+    volume_by_day = {(today - timedelta(days=n)).isoformat(): 0 for n in range(29, -1, -1)}
     cursor = await db.execute(
-        "SELECT DATE(logged_at) as day, COUNT(*) as cnt "
-        "FROM emails WHERE logged_at >= ? "
-        "GROUP BY DATE(logged_at) ORDER BY day",
-        (cutoff_30d,),
+        "SELECT logged_at FROM emails WHERE logged_at >= ?", (display_day_start_utc(-29),)
     )
-    daily_volume = [{"day": row["day"], "count": row["cnt"]} for row in await cursor.fetchall()]
+    for row in await cursor.fetchall():
+        day = format_for_display(row["logged_at"], "%Y-%m-%d")
+        if day in volume_by_day:
+            volume_by_day[day] += 1
+    daily_volume = [{"day": day, "count": count} for day, count in volume_by_day.items()]
 
     return tmpl.TemplateResponse(
         request,

@@ -159,3 +159,6 @@
 - [ ] Postgres support as alternative to SQLite
 - [ ] STARTTLS support for SMTP ingest
 - [ ] Notification alerts ("App X hasn't sent email in 24 hours")
+- [ ] Privacy filters: opt-in redaction of personal data before storage (see NEXT.md → UX feedback batch)
+- [ ] Email health insights: duplicates, quiet apps, bounce rate, missing unsubscribe/footer details (see NEXT.md)
+- [ ] App setup check: first-email status plus optional SPF/DKIM/DMARC lookup (see NEXT.md)

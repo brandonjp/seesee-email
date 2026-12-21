@@ -1,6 +1,6 @@
 # Next Steps — SeeSee
 
-**Version:** 0.21.0-dev
+**Version:** 0.22.0-dev
 **Updated:** 2026-12-21
 
 > **Dev-label collision, resolved.** The post-0.20.0 series restarted at `0.20.1-dev`,
@@ -107,20 +107,24 @@
 
 ## UX feedback batch — 2026-12-21
 
-Everything Brandon raised after daily use of the live instance, with causes checked against the code. Tick items as they ship.
+Everything Brandon raised after daily use of the live instance, with causes checked against the code. **U1–U10 shipped in v0.22.0-dev (2026-12-21); the three ideas below are still open.**
 
 **One bug behind several of these.** `base.html` assigned `tailwind.config` *before* loading the Tailwind CDN script, so every page threw `tailwind is not defined` and the config was dropped. No `accent` / `paper` / `accent-contrast` class was ever generated, and `darkMode: 'class'` never took effect. Reproduced in Chromium on 2026-12-21 (`.bg-accent` computes to `rgba(0,0,0,0)`).
 
-- [ ] **U1. Load Tailwind before its config.** Fixes: Login / Search / Run Cleanup / Create Key looking like plain text, the empty volume chart (bars were transparent), themes saving but not applying, and the Light/Dark toggle doing nothing.
-- [ ] **U2. Dashboard "Emails by App" rows go to that app's emails,** with a separate settings link per row. Same emails-first treatment on the Apps list.
-- [ ] **U3. App page: a real "View emails" button** in the header. The only route today is a small gray link inside a stat card, and nothing shows the card is clickable.
-- [ ] **U4. Links in the email preview open in a new tab.** The iframe sandbox lacks `allow-popups`, so links try to load inside the frame and get blocked. No setting: there is no case for the broken behaviour.
-- [ ] **U5. Email filters always visible,** no toggle button; dropdowns apply on change.
-- [ ] **U6. Settings: Retention and Storage cards side by side** on wide screens.
-- [ ] **U7. Redesign the management API keys section:** clear primary button, scopes as described options, better empty state.
-- [ ] **U8. Volume chart shows all 30 days.** The query returns only days that had email, so quiet days vanish and the bars are not a true timeline.
-- [ ] **U9. App page integration snippets are wrong.** curl / Python / Node / PHP all POST to `/api/v1/emails` (405) with `from_address` / `to_addresses`; ingest is `POST /api/v1/log` with `from` / `to`. Found while checking the above.
-- [ ] **U10. "Delete matching" needs no change.** It opens a modal with the exact count and a Cancel button; nothing is deleted until the second click. Recorded because the button gives no hint of that (consider "Delete matching…").
+- [x] **U1. Load Tailwind before its config.** Fixes: Login / Search / Run Cleanup / Create Key looking like plain text, the empty volume chart (bars were transparent), themes saving but not applying, and the Light/Dark toggle doing nothing.
+- [x] **U2. Dashboard "Emails by App" rows go to that app's emails,** with a separate settings link per row. On the Apps list the row still opens the app page, and the email count links to its emails.
+- [x] **U3. App page: a real "View emails" button** in the header. The only route today is a small gray link inside a stat card, and nothing shows the card is clickable.
+- [x] **U4. Links in the email preview open in a new tab.** The iframe sandbox lacks `allow-popups`, so links try to load inside the frame and get blocked. No setting: there is no case for the broken behaviour.
+- [x] **U5. Email filters always visible,** no toggle button; dropdowns apply on change.
+- [x] **U6. Settings: Retention and Storage cards side by side** on wide screens.
+- [x] **U7. Redesign the management API keys section:** clear primary button, scopes as described options, better empty state.
+- [x] **U8. Volume chart shows all 30 days.** The query returns only days that had email, so quiet days vanish and the bars are not a true timeline.
+- [x] **U9. App page integration snippets are wrong.** curl / Python / Node / PHP all POST to `/api/v1/emails` (405) with `from_address` / `to_addresses`; ingest is `POST /api/v1/log` with `from` / `to`. Found while checking the above.
+- [x] **U10. "Delete matching" already asks first.** It opens a modal with the exact count and a Cancel button; nothing is deleted until the second click. Recorded because the button gives no hint of that (now "Delete matching…").
+
+### Follow-up found on the way
+
+- [ ] **Stop loading Tailwind and Alpine from public CDNs.** Every page depends on `cdn.tailwindcss.com` (not meant for production) and an unpinned `alpinejs@3.x.x`. An outage or a changed file breaks the admin UI, and it is an odd fit for a self-hosted privacy tool. Vendor Alpine and ship a prebuilt Tailwind stylesheet.
 
 ### Ideas to design before building
 
@@ -131,6 +135,8 @@ Everything Brandon raised after daily use of the live instance, with causes chec
 ## Highest Priority Next Task
 
 ### Cut 0.21.0 and deploy it — do this first
+
+> **Version note 2026-12-21:** `0.21.0` was never tagged and `main` is now `0.22.0-dev`, so read "0.21.0" below as "0.22.0" for the release cut.
 
 `main` is at `0.21.0-dev` with a merged security change that is **released nowhere and running nowhere**. The `SEESEE_FORWARDED_ALLOW_IPS` default narrowing (see Just Completed) only protects a deployment that is actually running it, so this outranks any feature work below.
 
@@ -211,7 +217,7 @@ Deliberately skipped at the 0.20.0 cut: the pre-upgrade smoke test against a rea
 
 ## Current State
 
-- 429 tests passing (0 failures); `ruff check` and `ruff format --check` clean (ruff pinned at 0.16.0; `S608` + `RUF100` enforced)
+- 434 tests passing (0 failures); `ruff check` and `ruff format --check` clean (ruff pinned at 0.16.0; `S608` + `RUF100` enforced)
 - All phases 0 through 2.1 complete, plus provider webhook receivers, graduated body degradation, timezone handling, search-and-delete, data export per recipient, admin UX audit, theme selector UI, expanded theme catalog, complete copy-all-as-ENV-vars on app credentials, and the 0.20.0 management-keys + MCP work
 - Full REST API, SMTP ingest, Web UI, retention, docs site, MCP server at `/mcp`
 - Scoped management API keys (`ss_mgmt_`) with expiry and revocation; multiple keys per app for zero-downtime rotation; CLI bootstrap via `python -m seesee.keys`

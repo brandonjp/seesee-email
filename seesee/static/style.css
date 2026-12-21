@@ -250,6 +250,105 @@
 }
 
 /* ------------------------------------------------------------------ */
+/* Surfaces — page (900), card (800), and border/input (700) shades    */
+/* used by dark mode. Defaults are Tailwind's own grays; dark themes   */
+/* swap in their palette so the whole page changes, not just accents.  */
+/* ------------------------------------------------------------------ */
+
+:root {
+    --color-gray-700: 55 65 81;
+    --color-gray-800: 31 41 55;
+    --color-gray-900: 17 24 39;
+}
+
+.dark[data-theme="nord"] {
+    --color-gray-900: 46 52 64;
+    --color-gray-800: 59 66 82;
+    --color-gray-700: 76 86 106;
+}
+.dark[data-theme="gruvbox"] {
+    --color-gray-900: 40 40 40;
+    --color-gray-800: 60 56 54;
+    --color-gray-700: 102 92 84;
+}
+.dark[data-theme="dracula"] {
+    --color-gray-900: 40 42 54;
+    --color-gray-800: 52 55 70;
+    --color-gray-700: 68 71 90;
+}
+.dark[data-theme="monokai"] {
+    --color-gray-900: 39 40 34;
+    --color-gray-800: 45 46 39;
+    --color-gray-700: 62 61 50;
+}
+.dark[data-theme="tomorrow-night"] {
+    --color-gray-900: 29 31 33;
+    --color-gray-800: 40 42 46;
+    --color-gray-700: 55 59 65;
+}
+.dark[data-theme="rosepine"] {
+    --color-gray-900: 25 23 36;
+    --color-gray-800: 31 29 46;
+    --color-gray-700: 64 61 82;
+}
+.dark[data-theme="catppuccin"] {
+    --color-gray-900: 30 30 46;
+    --color-gray-800: 24 24 37;
+    --color-gray-700: 69 71 90;
+}
+.dark[data-theme="obsidian"] {
+    --color-gray-900: 20 20 20;
+    --color-gray-800: 28 28 28;
+    --color-gray-700: 46 46 46;
+}
+.dark[data-theme="blueprint"] {
+    --color-gray-900: 26 41 128;
+    --color-gray-800: 30 52 148;
+    --color-gray-700: 53 85 192;
+}
+.dark[data-theme="terminal"] {
+    --color-gray-900: 10 15 10;
+    --color-gray-800: 13 20 13;
+    --color-gray-700: 26 46 26;
+}
+.dark[data-theme="amber-terminal"] {
+    --color-gray-900: 8 4 0;
+    --color-gray-800: 15 8 0;
+    --color-gray-700: 42 24 0;
+}
+.dark[data-theme="vhs"] {
+    --color-gray-900: 10 10 20;
+    --color-gray-800: 16 16 30;
+    --color-gray-700: 42 26 58;
+}
+.dark[data-theme="rad"] {
+    --color-gray-900: 13 13 13;
+    --color-gray-800: 20 20 20;
+    --color-gray-700: 74 18 48;
+}
+
+/* Dark themes viewed in light mode: keep the accent, use a light page. */
+:root:not(.dark)[data-theme="nord"],
+:root:not(.dark)[data-theme="gruvbox"],
+:root:not(.dark)[data-theme="dracula"],
+:root:not(.dark)[data-theme="monokai"],
+:root:not(.dark)[data-theme="tomorrow-night"],
+:root:not(.dark)[data-theme="rosepine"],
+:root:not(.dark)[data-theme="catppuccin"],
+:root:not(.dark)[data-theme="obsidian"],
+:root:not(.dark)[data-theme="blueprint"],
+:root:not(.dark)[data-theme="terminal"],
+:root:not(.dark)[data-theme="amber-terminal"],
+:root:not(.dark)[data-theme="vhs"],
+:root:not(.dark)[data-theme="rad"] {
+    --color-paper: 249 250 251;
+}
+
+/* Bright accents are illegible as text on white, so darken them there. */
+:root:not(.dark)[data-theme="mint"] { --color-accent-text: 4 120 87; }
+:root:not(.dark)[data-theme="amber"] { --color-accent-text: 180 83 9; }
+
+/* ------------------------------------------------------------------ */
 /* Prevent iOS Safari auto-zoom on input focus (requires >=16px)       */
 /* ------------------------------------------------------------------ */
 

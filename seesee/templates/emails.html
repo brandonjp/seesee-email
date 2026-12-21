@@ -2,58 +2,51 @@
 {% block title %}Emails — SeeSee{% endblock %}
 {% block content %}
 <div class="space-y-4">
-    <h1 class="text-2xl font-bold">Emails</h1>
+    <div class="flex flex-wrap items-center justify-between gap-3">
+        <h1 class="text-2xl font-bold">Emails</h1>
+        {% if app_id %}
+        <a href="/apps/{{ app_id }}" class="inline-flex items-center gap-2 rounded-lg border border-gray-300 dark:border-gray-600 px-4 py-2 text-sm font-medium hover:bg-gray-50 active:bg-gray-100 dark:hover:bg-gray-700 dark:active:bg-gray-700 transition-colors">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.066 2.573c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.573 1.066c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.066-2.573c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065zM15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+            App settings
+        </a>
+        {% endif %}
+    </div>
 
-    <!-- Search and filters -->
-    <form method="get" action="/emails" class="space-y-3" x-data="{ filtersOpen: {% if app_id or status_filter or provider_filter %}true{% else %}false{% endif %} }">
-        <div class="flex gap-2">
-            <div class="flex-1 relative">
-                <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-                <input type="search" name="q" value="{{ q }}" placeholder="Search emails..."
-                       class="block w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 pl-10 pr-3 py-2 text-sm shadow-sm focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent">
-            </div>
-            <button type="button" @click="filtersOpen = !filtersOpen"
-                    class="relative rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-3 py-2 text-sm hover:bg-gray-50 active:bg-gray-100 dark:hover:bg-gray-700 dark:active:bg-gray-700 transition-colors"
-                    :class="filtersOpen ? 'border-accent text-accent' : ''">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"/></svg>
-                {% set active_filter_count = (1 if app_id else 0) + (1 if status_filter else 0) + (1 if provider_filter else 0) %}
-                {% if active_filter_count > 0 %}
-                <span class="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-accent text-[10px] font-bold text-accent-contrast flex items-center justify-center">{{ active_filter_count }}</span>
-                {% endif %}
-            </button>
-            <button type="submit"
-                    class="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-contrast hover:bg-accent/90 active:bg-accent/80 transition-colors">
-                Search
-            </button>
+    <!-- Search and filters: one row when wide, wraps when narrow. Dropdowns apply on change. -->
+    <form method="get" action="/emails" class="flex flex-wrap gap-2">
+        <div class="relative w-full lg:w-auto lg:flex-1">
+            <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+            <input type="search" name="q" value="{{ q }}" placeholder="Search emails..."
+                   class="block w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 pl-10 pr-3 py-2 text-sm shadow-sm focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent">
         </div>
-
-        <!-- Filters -->
-        <div x-show="filtersOpen" x-transition class="flex flex-wrap gap-3">
-            {% if apps %}
-            <select name="app_id" class="rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-3 py-1.5 text-sm">
-                <option value="">All apps</option>
-                {% for app in apps %}
-                <option value="{{ app.id }}" {{ 'selected' if app_id == app.id else '' }}>{{ app.name }}</option>
-                {% endfor %}
-            </select>
-            {% endif %}
-            {% if statuses %}
-            <select name="status" class="rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-3 py-1.5 text-sm">
-                <option value="">All statuses</option>
-                {% for s in statuses %}
-                <option value="{{ s }}" {{ 'selected' if status_filter == s else '' }}>{{ s }}</option>
-                {% endfor %}
-            </select>
-            {% endif %}
-            {% if providers %}
-            <select name="provider" class="rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-3 py-1.5 text-sm">
-                <option value="">All providers</option>
-                {% for p in providers %}
-                <option value="{{ p }}" {{ 'selected' if provider_filter == p else '' }}>{{ p }}</option>
-                {% endfor %}
-            </select>
-            {% endif %}
-        </div>
+        {% if apps %}
+        <select name="app_id" aria-label="Filter by app" onchange="this.form.requestSubmit()" class="rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-3 py-2 text-sm focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent">
+            <option value="">All apps</option>
+            {% for app in apps %}
+            <option value="{{ app.id }}" {{ 'selected' if app_id == app.id else '' }}>{{ app.name }}</option>
+            {% endfor %}
+        </select>
+        {% endif %}
+        {% if statuses %}
+        <select name="status" aria-label="Filter by status" onchange="this.form.requestSubmit()" class="rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-3 py-2 text-sm focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent">
+            <option value="">All statuses</option>
+            {% for s in statuses %}
+            <option value="{{ s }}" {{ 'selected' if status_filter == s else '' }}>{{ s }}</option>
+            {% endfor %}
+        </select>
+        {% endif %}
+        {% if providers %}
+        <select name="provider" aria-label="Filter by provider" onchange="this.form.requestSubmit()" class="rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-3 py-2 text-sm focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent">
+            <option value="">All providers</option>
+            {% for p in providers %}
+            <option value="{{ p }}" {{ 'selected' if provider_filter == p else '' }}>{{ p }}</option>
+            {% endfor %}
+        </select>
+        {% endif %}
+        <button type="submit" class="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-contrast hover:bg-accent/90 active:bg-accent/80 transition-colors">Search</button>
+        {% if q or app_id or status_filter or provider_filter %}
+        <a href="/emails" class="inline-flex items-center px-2 py-2 text-sm text-gray-500 dark:text-gray-400 hover:text-accent hover:underline">Clear</a>
+        {% endif %}
     </form>
 
     {% set has_filters = q or app_id or status_filter or provider_filter %}
@@ -65,11 +58,11 @@
         <button type="button" @click="showDeleteModal = true"
                 class="inline-flex items-center gap-1.5 rounded-lg border border-red-300 dark:border-red-700 bg-white dark:bg-gray-800 px-3 py-1.5 text-sm text-red-600 dark:text-red-400 hover:bg-red-50 active:bg-red-100 dark:hover:bg-red-900/20 dark:active:bg-red-900/30 transition-colors">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
-            Delete matching
+            Delete matching&hellip;
         </button>
 
         <!-- Confirmation modal -->
-        <div x-show="showDeleteModal" x-transition.opacity class="fixed inset-0 z-50 flex items-center justify-center bg-black/50" @click.self="showDeleteModal = false" @keydown.escape.window="showDeleteModal = false">
+        <div x-show="showDeleteModal" x-cloak x-transition.opacity class="fixed inset-0 z-50 flex items-center justify-center bg-black/50" @click.self="showDeleteModal = false" @keydown.escape.window="showDeleteModal = false">
             <div class="bg-white dark:bg-gray-800 rounded-xl shadow-xl max-w-md w-full mx-4 p-6" @click.stop>
                 <h3 class="text-lg font-semibold text-red-600 dark:text-red-400">Delete {{ total }} email{{ 's' if total != 1 else '' }}?</h3>
                 <p class="mt-2 text-sm text-gray-600 dark:text-gray-400">This will permanently delete all {{ total }} email{{ 's' if total != 1 else '' }} matching your current filters. This action cannot be undone.</p>

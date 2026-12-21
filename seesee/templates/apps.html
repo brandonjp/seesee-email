@@ -195,7 +195,12 @@
                             <code class="text-xs bg-gray-100 dark:bg-gray-700 px-1.5 py-0.5 rounded" title="{{ app.slug }}">{{ app.slug }}</code>
                         </td>
                         <td class="px-4 py-3 text-gray-500 dark:text-gray-400 capitalize hidden md:table-cell" title="{{ app.body_storage_mode | replace('_', ' ') }}">{{ app.body_storage_mode | replace('_', ' ') }}</td>
-                        <td class="px-4 py-3">{{ app.email_count }}</td>
+                        <td class="px-4 py-3 whitespace-nowrap" onclick="event.stopPropagation()">
+                            <a href="/emails?app_id={{ app.id }}" class="inline-flex items-center gap-1.5 font-medium text-accent hover:underline" title="View emails from {{ app.name }}">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+                                {{ app.email_count }}
+                            </a>
+                        </td>
                         <td class="px-4 py-3 text-gray-500 dark:text-gray-400 text-xs whitespace-nowrap hidden lg:table-cell">
                             {% if app.last_activity_at %}
                             <span data-timestamp="{{ app.last_activity_at }}">{{ app.last_activity_at | display_dt }}</span>

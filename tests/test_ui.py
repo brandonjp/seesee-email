@@ -1,5 +1,6 @@
 """Tests for the web UI — session auth, page rendering, and redirects."""
 
+import json
 import re
 
 from httpx import AsyncClient
@@ -10,6 +11,7 @@ from seesee.auth import SESSION_COOKIE_NAME, create_session_token
 from seesee.config import settings
 from seesee.csrf import CSRF_FIELD_NAME, make_csrf_token
 from seesee.routes.ui import FLASH_COOKIE_NAME, _build_env_vars
+from tests.conftest import create_test_app
 
 
 def csrf_form(data: dict | None = None) -> dict:
@@ -1121,3 +1123,74 @@ async def test_flash_cookie_carrying_a_plaintext_key_is_secure_over_https(monkey
         flash = [c for c in response.headers.get_list("set-cookie") if "seesee_flash" in c]
         assert flash, "minting a key should set the flash cookie"
         assert "secure" in flash[0].lower()
+
+
+# ---------------------------------------------------------------------------
+# December 2026 UX batch
+# ---------------------------------------------------------------------------
+
+
+async def test_tailwind_loads_before_its_config(client: AsyncClient) -> None:
+    """The config assignment throws, and every accent class vanishes, if it runs first."""
+    html = (await client.get("/login")).text
+    assert html.index("https://cdn.tailwindcss.com") < html.index("tailwind.config =")
+
+
+async def test_dashboard_links_apps_to_emails_and_fills_quiet_days(
+    client: AsyncClient, admin_auth_header: dict
+) -> None:
+    """App rows open that app's emails, and the chart covers all 30 days."""
+    app = await create_test_app(client, admin_auth_header)
+    await client.post(
+        "/api/v1/log",
+        json={"to": ["a@example.com"], "from": "b@example.com", "subject": "Hi"},
+        headers={"Authorization": f"Bearer {app['api_key']}"},
+    )
+    html = (await client.get("/", cookies={SESSION_COOKIE_NAME: _get_session_cookie()})).text
+    assert f'href="/emails?app_id={app["id"]}"' in html
+    assert f'href="/apps/{app["id"]}"' in html
+    days = re.findall(r'title="\d{4}-\d\d-\d\d: (\d+) emails?"', html)
+    assert len(days) == 30
+    assert days[-1] == "1"
+    assert sum(map(int, days)) == 1
+
+
+async def test_app_page_snippets_use_the_real_ingest_endpoint(
+    client: AsyncClient, admin_auth_header: dict
+) -> None:
+    """The curl snippet's path and payload are accepted by the API as written."""
+    app = await create_test_app(client, admin_auth_header)
+    resp = await client.get(
+        f"/apps/{app['id']}", cookies={SESSION_COOKIE_NAME: _get_session_cookie()}
+    )
+    match = re.search(r"curl -X POST \S*?(/api/\S+) .*?-d '(\{.*?\})'", resp.text, re.S)
+    assert match
+    logged = await client.post(
+        match[1],
+        json=json.loads(match[2]),
+        headers={"Authorization": f"Bearer {app['api_key']}"},
+    )
+    assert logged.status_code == 201
+
+
+async def test_email_preview_links_can_open_new_tabs(
+    client: AsyncClient, admin_auth_header: dict
+) -> None:
+    """The preview targets new tabs and the sandbox allows them, still without scripts."""
+    app = await create_test_app(client, admin_auth_header)
+    logged = await client.post(
+        "/api/v1/log",
+        json={
+            "to": ["a@example.com"],
+            "from": "b@example.com",
+            "subject": "Hi",
+            "body_html": '<a href="https://example.com">x</a>',
+        },
+        headers={"Authorization": f"Bearer {app['api_key']}"},
+    )
+    email_id = logged.json()["id"]
+    cookies = {SESSION_COOKIE_NAME: _get_session_cookie()}
+    page = (await client.get(f"/emails/{email_id}", cookies=cookies)).text
+    assert 'sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"' in page
+    preview = (await client.get(f"/api/v1/emails/{email_id}/preview", cookies=cookies)).text
+    assert '<base target="_blank">' in preview

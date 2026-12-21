@@ -120,7 +120,7 @@ Click **Deploy** and wait for the health check to pass. Once healthy:
 Coolify can pull the latest image automatically:
 
 1. Go to your SeeSee service settings
-2. Click **Redeploy** or enable **Auto Deploy** if using a webhook
+2. Click **Redeploy**. If the app uses the prebuilt image (`ghcr.io/brandonjp/seesee-email`), Coolify does not redeploy on a registry push, so trigger a redeploy yourself after each release. The maintainers run `coolify-deploy` from the repo root, which reads `.coolify-app`
 3. SeeSee handles database migrations on startup — no manual steps needed
 
 ## Troubleshooting

@@ -1,0 +1,4 @@
+# Read by `coolify-deploy` (shared-ai-docs bin/coolify-deploy.py). No secrets here.
+COOLIFY_APP_UUID=kkss44kko80w48gs4c8kgc4o
+HEALTH_URL=https://seesee.bpf.fyi/api/v1/health
+BUILD_WORKFLOW=build.yml

@@ -127,6 +127,8 @@ Worth knowing before starting: `seesee/routes/export.py` already implements CSV 
 
 ### Investigate: wire auto-deploy so Coolify stops serving stale images
 
+> **Resolved 2026-12-20:** releases are deployed with `coolify-deploy` (app in `.coolify-app`); CI no longer calls Coolify. The section below is the original 2026-08-05 note, kept for history.
+
 **Note added 2026-08-05 from the `peace-hero-program` session — not investigated here, just recorded so it is not lost.**
 
 The "Coolify does not auto-pull on a new registry push" line above is framed as *"a manual button, not a missing pipeline."* That framing is worth re-examining: the consequence was `seesee.bpf.fyi` serving `0.19.16-dev` for roughly two months while GHCR published every commit, and `/api/v1/health` returned a perfectly healthy 200 the entire time. A manual step that is silently skipped for two months behaves like a missing pipeline.

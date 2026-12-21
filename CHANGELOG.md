@@ -8,15 +8,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Infrastructure
-- **Pushes to `main` now deploy automatically.** The build workflow's final step
-  triggers the Coolify instance to pull the image it just pushed, via Coolify's
-  manual GitHub webhook — a synthetic, HMAC-signed push event authenticated by a
-  per-app secret (`COOLIFY_MANUAL_WEBHOOK_SECRET` / `COOLIFY_MANUAL_WEBHOOK_URL`
-  Actions secrets). The Coolify API is deliberately not used: it sits behind an
-  IP allowlist that GitHub runners can never satisfy, which is why images had
-  been piling up unpulled since June. Design, probes, and the fleet-wide
-  rationale: freebird-fm repo →
-  `docs/decisions/2026-08-17-deploy-trigger-signed-manual-webhook.md` (2026-08-17)
+- **Releases are deployed with `coolify-deploy`, not from CI.** The build workflow
+  no longer calls Coolify. Its signed manual-webhook step (added 2026-08-17)
+  stopped working when Coolify 4.7.12 began skipping `dockerimage` apps on that
+  webhook, and the Coolify API sits behind an IP allowlist that GitHub runners
+  can't satisfy. After the image build is green, run `coolify-deploy` from a
+  machine that holds the Coolify token. It reads the app from the new
+  `.coolify-app` file, checks that `:latest` on GHCR is the tagged commit's build,
+  deploys, and polls `/api/v1/health`. The `COOLIFY_MANUAL_WEBHOOK_URL` and
+  `COOLIFY_MANUAL_WEBHOOK_SECRET` Actions secrets are no longer used and can be
+  deleted. Background: freebird-fm repo,
+  `docs/decisions/2026-08-17-deploy-trigger-signed-manual-webhook.md`
 
 > The `-dev` labels below are the **post-0.20.0** series and are unrelated to the
 > identically-numbered pre-release labels superseded by 0.20.0. `0.20.1-dev` and

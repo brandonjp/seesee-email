@@ -140,7 +140,7 @@ Everything Brandon raised after daily use of the live instance, with causes chec
 
 `main` is at `0.21.0-dev` with a merged security change that is **released nowhere and running nowhere**. The `SEESEE_FORWARDED_ALLOW_IPS` default narrowing (see Just Completed) only protects a deployment that is actually running it, so this outranks any feature work below.
 
-> **Update 2026-12-21:** the live instance now reports `0.21.0-dev` at `/api/v1/health`, so the deploy half of this is done. Cutting and tagging the release is still open. The paragraphs below are the July state.
+> **Update 2026-12-21:** the live instance now reports `0.22.0-dev` at `/api/v1/health`, so the deploy half of this is done. Cutting and tagging the release is still open. The paragraphs below are the July state.
 >
 > **The live deployment is much further behind than "not yet deployed" implies.** `https://seesee.bpf.fyi` (Coolify app `kkss44kko80w48gs4c8kgc4o`) reports **`0.19.16-dev`** at `/api/v1/health` — it predates 0.20.0 entirely. The app is pinned to `ghcr.io/brandonjp/seesee-email:latest` with build pack `dockerimage`, and Coolify does **not** auto-pull on a new registry push, so every image built since early July has been sitting unpulled. The redeploy is a manual button, not a missing pipeline; GHCR has published every commit successfully (`0.20.0`, `0.20`, `latest`, and per-sha tags through `6b6c244`).
 >

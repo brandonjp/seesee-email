@@ -1192,5 +1192,9 @@ async def test_email_preview_links_can_open_new_tabs(
     cookies = {SESSION_COOKIE_NAME: _get_session_cookie()}
     page = (await client.get(f"/emails/{email_id}", cookies=cookies)).text
     assert 'sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"' in page
-    preview = (await client.get(f"/api/v1/emails/{email_id}/preview", cookies=cookies)).text
-    assert '<base target="_blank">' in preview
+    preview = await client.get(f"/api/v1/emails/{email_id}/preview", cookies=cookies)
+    assert '<base target="_blank">' in preview.text
+    csp = preview.headers["content-security-policy"]
+    assert "default-src 'none'" in csp
+    assert "sandbox allow-same-origin" in csp
+    assert "allow-scripts" not in csp + page

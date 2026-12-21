@@ -323,7 +323,9 @@ async def preview_email(email_id: str) -> HTMLResponse:
         content=html,
         headers={
             "Content-Security-Policy": (
-                "default-src 'none'; style-src 'unsafe-inline'; img-src data: https:;"
+                "default-src 'none'; style-src 'unsafe-inline'; img-src data: https:; "
+                # Same limits as the iframe, so opening this URL directly is no looser
+                "sandbox allow-same-origin allow-popups allow-popups-to-escape-sandbox"
             ),
             "X-Frame-Options": "SAMEORIGIN",
         },

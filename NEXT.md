@@ -1,7 +1,7 @@
 # Next Steps — SeeSee
 
 **Version:** 0.21.0-dev
-**Updated:** 2026-07-27
+**Updated:** 2026-12-21
 
 > **Dev-label collision, resolved.** The post-0.20.0 series restarted at `0.20.1-dev`,
 > reusing labels from the pre-release `0.8.0-dev`–`0.20.3-dev` series that 0.20.0
@@ -105,12 +105,37 @@
   - Scoped CSS overrides for Blueprint, VHS, OS 9, and Rad — zero bleed between themes
   - Theme picker reorganized: Accent → Developer → Light → Retro
 
+## UX feedback batch — 2026-12-21
+
+Everything Brandon raised after daily use of the live instance, with causes checked against the code. Tick items as they ship.
+
+**One bug behind several of these.** `base.html` assigned `tailwind.config` *before* loading the Tailwind CDN script, so every page threw `tailwind is not defined` and the config was dropped. No `accent` / `paper` / `accent-contrast` class was ever generated, and `darkMode: 'class'` never took effect. Reproduced in Chromium on 2026-12-21 (`.bg-accent` computes to `rgba(0,0,0,0)`).
+
+- [ ] **U1. Load Tailwind before its config.** Fixes: Login / Search / Run Cleanup / Create Key looking like plain text, the empty volume chart (bars were transparent), themes saving but not applying, and the Light/Dark toggle doing nothing.
+- [ ] **U2. Dashboard "Emails by App" rows go to that app's emails,** with a separate settings link per row. Same emails-first treatment on the Apps list.
+- [ ] **U3. App page: a real "View emails" button** in the header. The only route today is a small gray link inside a stat card, and nothing shows the card is clickable.
+- [ ] **U4. Links in the email preview open in a new tab.** The iframe sandbox lacks `allow-popups`, so links try to load inside the frame and get blocked. No setting: there is no case for the broken behaviour.
+- [ ] **U5. Email filters always visible,** no toggle button; dropdowns apply on change.
+- [ ] **U6. Settings: Retention and Storage cards side by side** on wide screens.
+- [ ] **U7. Redesign the management API keys section:** clear primary button, scopes as described options, better empty state.
+- [ ] **U8. Volume chart shows all 30 days.** The query returns only days that had email, so quiet days vanish and the bars are not a true timeline.
+- [ ] **U9. App page integration snippets are wrong.** curl / Python / Node / PHP all POST to `/api/v1/emails` (405) with `from_address` / `to_addresses`; ingest is `POST /api/v1/log` with `from` / `to`. Found while checking the above.
+- [ ] **U10. "Delete matching" needs no change.** It opens a modal with the exact count and a Cancel button; nothing is deleted until the second click. Recorded because the button gives no hint of that (consider "Delete matching…").
+
+### Ideas to design before building
+
+- **Privacy / redaction at ingest.** Opt-in filters applied *before* storage, so raw values never reach the database, the FTS index, or `body_preview`. Candidates: email addresses, phone numbers, IP addresses, card/ID-like numbers, street addresses, names, geolocation. Env vars first (e.g. `SEESEE_REDACT=email,phone,ip`), per-app and editable in the UI later. Open points: pattern-based types are reliable, while names and street addresses need NLP and will miss some, so the UI must not promise anonymity; redacting recipients breaks per-recipient search, GDPR export, and erasure unless a keyed hash is kept; subject, headers, metadata, and tags need the same pass as the body. Builds on the existing storage modes.
+- **Email health insights on the dashboard.** Possible duplicates (same app + recipient + subject within minutes), apps that never sent or went quiet (overlaps the ROADMAP "hasn't sent in 24 hours" alert), failure/bounce rate per app, missing `List-Unsubscribe` or unsubscribe link, missing postal address in the footer, missing plain-text part. The compliance checks matter for marketing mail and should not nag about receipts or password resets, so they need a per-app or per-tag setting. Headers are not all stored today; check what each ingest path keeps first.
+- **"Is this app set up properly?" check.** Not critical. Two halves: (a) *SeeSee connection*: a "waiting for first email" state on the app page plus last-received time and last key use; no DNS involved. (b) *Sending domain*: read-only SPF, DKIM, DMARC, and MX lookups on each app's From domain. SeeSee only records mail and needs no DNS of its own, so (b) reports on deliverability rather than being a setup step. DKIM needs the selector, which only comes from a stored `DKIM-Signature` header or user input. Outbound DNS should be opt-in or manual on a privacy-first tool.
+
 ## Highest Priority Next Task
 
 ### Cut 0.21.0 and deploy it — do this first
 
 `main` is at `0.21.0-dev` with a merged security change that is **released nowhere and running nowhere**. The `SEESEE_FORWARDED_ALLOW_IPS` default narrowing (see Just Completed) only protects a deployment that is actually running it, so this outranks any feature work below.
 
+> **Update 2026-12-21:** the live instance now reports `0.21.0-dev` at `/api/v1/health`, so the deploy half of this is done. Cutting and tagging the release is still open. The paragraphs below are the July state.
+>
 > **The live deployment is much further behind than "not yet deployed" implies.** `https://seesee.bpf.fyi` (Coolify app `kkss44kko80w48gs4c8kgc4o`) reports **`0.19.16-dev`** at `/api/v1/health` — it predates 0.20.0 entirely. The app is pinned to `ghcr.io/brandonjp/seesee-email:latest` with build pack `dockerimage`, and Coolify does **not** auto-pull on a new registry push, so every image built since early July has been sitting unpulled. The redeploy is a manual button, not a missing pipeline; GHCR has published every commit successfully (`0.20.0`, `0.20`, `latest`, and per-sha tags through `6b6c244`).
 >
 > **Consequence for step 1: do NOT delete the legacy key columns in this cut.** The Known Issue below says `_resolve_legacy_fallback`, the `resolve_smtp_password` fallback branch, and the `apps.api_key` / `apps.smtp_password` columns should go "in 0.21.0" — but that assumed 0.20.0 had been running in production long enough that no 0.19.x container could come back. It never ran in production at all. Deploying 0.21.0 takes the live instance straight from `0.19.16-dev` (pre-schema-v4) to `0.21.0`, which is *exactly* the upgrade path the fallback and the v4 backfill exist to survive. Cut 0.21.0 with all three still in place, confirm the live keys still authenticate over REST and SMTP after the jump, and defer the deletion to a later version once 0.21.0 has actually been running.

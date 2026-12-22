@@ -125,6 +125,11 @@ Everything Brandon raised after daily use of the live instance, with causes chec
 ### Follow-up found on the way
 
 - [ ] **Stop loading Tailwind and Alpine from public CDNs.** Every page depends on `cdn.tailwindcss.com` (not meant for production) and an unpinned `alpinejs@3.x.x`. An outage or a changed file breaks the admin UI, and it is an odd fit for a self-hosted privacy tool. Vendor Alpine and ship a prebuilt Tailwind stylesheet.
+  - **Direction (2026-12-21, from general knowledge, not researched):** keep Tailwind and Alpine; bundle them rather than switch. Every template is already written in Tailwind classes, so a swap means restyling the whole UI for little gain.
+  - **Alpine:** commit one pinned minified file to `seesee/static/`.
+  - **Tailwind:** do not vendor the CDN script (it compiles styles in the browser). Generate a static CSS file with the Tailwind CLI inside the Docker build, plus a simple command for local work. The CDN currently serves 3.4.17, so stay on v3 for this step. Classes assembled in Jinja or Alpine expressions must be visible to the scanner or safelisted.
+  - **Licenses:** Tailwind, Alpine, and Heroicons are believed to be MIT, so bundling is fine if their notices ship too. Confirm against the exact pinned versions, and check that no Tailwind Plus (paid) component markup is in the templates.
+  - **Alternatives if the UI is ever rebuilt:** Pico CSS (tiny, classless), Bulma or Bootstrap (ready-made components), daisyUI (component classes on top of Tailwind, with built-in themes; the only one that could be adopted gradually). htmx could complement Alpine, not replace it.
 
 ### Ideas to design before building
 

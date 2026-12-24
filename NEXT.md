@@ -201,6 +201,8 @@ Deliberately skipped at the 0.20.0 cut: the pre-upgrade smoke test against a rea
 - STARTTLS support for SMTP ingest
 - Notification alerts ("App X hasn't sent email in 24 hours")
 
+- **Optional open and click tracking for sent mail** (idea from Brandon, 2026-12-23: "light email tracking perhaps so we can know if messages were read/opened ... should we consider incorporating that as an optional feature"). Scoping first: check what Resend offers and passes on by webhook, and whether SeeSee can show it per app. Recommended shape: off by default, switched on per app. Opens are unreliable (Apple Mail loads images by itself), so label them "probably opened". `docs/src/content/docs/about/privacy.md` promises no open or click tracking, so that page changes in the same release.
+
 ## Waiting on Other Repos
 
 - **Join the shared-ai-docs sync as its first `local-only` repo** — blocked until shared-ai-docs implements the public-repo-safety spec (`docs/superpowers/specs/2026-07-27-sync-public-repo-safety-design.md` in that repo; also on its TODO board, ⮕ OPUS). This repo is PUBLIC, so it was deliberately kept out of the sync config; the new mode syncs shared docs/commands into the working tree but gitignores them so nothing internal gets published. Once the feature ships, per spec §7: add the config entry (content `docs`+`commands`, `synced_content: local-only`), run the sync, then in THIS repo `git rm --cached` the 7 stale shared commands already tracked in `.claude/commands/` (audit, dev, ralph-spec, review-template, session-close, setup-dev-guide, whats-next — old copies stay in public git history; accepted, no secrets in them) and commit. Until then, those 7 commands keep drifting stale — don't hand-update them; the sync will replace them.

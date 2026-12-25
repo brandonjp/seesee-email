@@ -38,15 +38,16 @@ add_action('wp_mail_failed', function ($error) {
         return;
     }
 
+    $mail_data = (array) $error->get_error_data();
     wp_remote_post(SEESEE_URL . '/api/v1/log', [
         'headers' => [
             'Authorization' => 'Bearer ' . SEESEE_API_KEY,
             'Content-Type'  => 'application/json',
         ],
         'body' => json_encode([
-            'to'            => [],
+            'to'            => (array) ($mail_data['to'] ?? 'unknown'),
             'from'          => get_option('admin_email'),
-            'subject'       => 'Unknown',
+            'subject'       => ($mail_data['subject'] ?? '') ?: '(no subject)',
             'status'        => 'failed',
             'error_message' => $error->get_error_message(),
             'provider'      => 'wp_mail',

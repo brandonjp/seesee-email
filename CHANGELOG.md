@@ -27,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 > behaviour and a raised dependency floor.
 
 ### Added
+- A **WordPress plugin** (`integrations/wordpress/seesee-email-log`) with a settings page, a test button, and a choice of how much of the body to send (v0.23.0-dev)
 - The email preview has a **Load remote images** switch, remembered in the browser. Loading them tells the image server that somebody looked and can count as an open; the default stays on (v0.23.0-dev)
 - **Users with roles.** Add people under Settings → Users as `viewer` (reads and exports everything, changes nothing) or `admin`. The account in the environment variables stays the owner and cannot be locked out. A changed role or password, or a deleted user, takes effect on the next request (v0.23.0-dev)
 - **Prometheus metrics** at `GET /metrics`: stored email by app and status, when each app last logged one, and the database size. Needs a management key with `apps:read`, or admin auth (v0.23.0-dev)
@@ -63,6 +64,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`uvicorn[standard]` floor raised from `>=0.30.0` to `>=0.31.0`.** CIDR notation in `forwarded_allow_ips` only works from 0.31; 0.30.x compares trusted hosts as plain strings, so the new private-range default would have matched nothing and silently reintroduced the insecure-cookie bug it exists to prevent (v0.21.0-dev)
 
 ### Fixed
+- The WordPress hook example sent failed emails with an empty recipient list, which SeeSee refuses, so no failure was ever logged. Copy the hook again if you use it (v0.23.0-dev)
 - Errors in the web UI are pages with an explanation and a way back, not raw JSON. The API still answers with JSON (v0.23.0-dev)
 - A recipient's data export treated `_` in the address as a wildcard, so `jane_doe@…` could also return email to `janeXdoe@…`. It also missed recipients stored as `Name <address>`, which is how SMTP email arrives (v0.23.0-dev)
 - A webhook batch with an entry that is not an object no longer fails the whole batch with a 500 (v0.23.0-dev)

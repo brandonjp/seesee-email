@@ -1,16 +1,9 @@
 """App management routes — CRUD for app registration and key management."""
 
-import uuid
-
 from fastapi import APIRouter, Depends, HTTPException, status
 
 from seesee import keys
-from seesee.app_service import create_app_record
-from seesee.auth import (
-    API_KEY_PREFIX,
-    generate_api_key,
-    hash_secret,
-)
+from seesee.app_service import create_app_record, delete_app_record, rotate_primary_key
 from seesee.database import get_db
 from seesee.dependencies import require_scope
 from seesee.helpers import VALID_BODY_STORAGE_MODES
@@ -25,7 +18,7 @@ from seesee.models import (
     KeyMetadata,
     KeyRotateResponse,
 )
-from seesee.timezone import iso_in_days, utc_now_iso
+from seesee.timezone import iso_in_days
 
 router = APIRouter(prefix="/api/v1", tags=["apps"])
 
@@ -192,44 +185,9 @@ async def rotate_key(
     principal: Principal = Depends(require_scope("apps:write")),  # noqa: B008
 ) -> KeyRotateResponse:
     """Regenerate the API key for an app. Old key is immediately invalidated."""
-    db = await get_db()
-
-    cursor = await db.execute("SELECT id, api_key FROM apps WHERE id = ?", (app_id,))
-    row = await cursor.fetchone()
-    if row is None:
+    new_key = await rotate_primary_key(app_id, created_by=principal.key_id)
+    if new_key is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="App not found")
-    old_hash = row["api_key"]
-
-    new_key = generate_api_key()
-    new_prefix = new_key[len(API_KEY_PREFIX) : len(API_KEY_PREFIX) + 8]
-    new_hash = hash_secret(new_key)
-    now_iso = utc_now_iso()
-
-    await db.execute(
-        "UPDATE apps SET api_key = ?, key_prefix = ?, smtp_password = ? WHERE id = ?",
-        (new_hash, new_prefix, new_hash, app_id),
-    )
-    await db.execute(
-        "UPDATE api_keys SET revoked_at = ? "
-        "WHERE app_id = ? AND key_hash = ? AND revoked_at IS NULL",
-        (now_iso, app_id, old_hash),
-    )
-    await db.execute(
-        "INSERT INTO api_keys (id, key_hash, key_prefix, label, app_id, scopes, "
-        "created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-        (
-            str(uuid.uuid4()),
-            new_hash,
-            new_prefix,
-            "default",
-            app_id,
-            '["emails:read","emails:write"]',
-            principal.key_id,
-            now_iso,
-        ),
-    )
-    await db.commit()
-
     return KeyRotateResponse(api_key=new_key)
 
 
@@ -260,23 +218,10 @@ async def purge_app_emails(app_id: str) -> dict:
 )
 async def delete_app(app_id: str) -> dict:
     """Delete an app and all its emails. Requires admin auth."""
-    db = await get_db()
-
-    cursor = await db.execute("SELECT id, name FROM apps WHERE id = ?", (app_id,))
-    app = await cursor.fetchone()
-    if app is None:
+    deleted = await delete_app_record(app_id)
+    if deleted is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="App not found")
-
-    cursor = await db.execute("SELECT COUNT(*) as cnt FROM emails WHERE app_id = ?", (app_id,))
-    email_count = (await cursor.fetchone())["cnt"]
-
-    # Delete emails and api_keys first (FK constraint: no CASCADE), then the app
-    await db.execute("DELETE FROM emails WHERE app_id = ?", (app_id,))
-    await db.execute("DELETE FROM api_keys WHERE app_id = ?", (app_id,))
-    await db.execute("DELETE FROM apps WHERE id = ?", (app_id,))
-    await db.commit()
-
-    return {"message": f"Deleted app '{app['name']}' and {email_count} emails"}
+    return {"message": f"Deleted app '{deleted['name']}' and {deleted['email_count']} emails"}
 
 
 @router.get(

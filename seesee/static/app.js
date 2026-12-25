@@ -86,6 +86,33 @@ function copyCodeBlock(buttonEl) {
 }
 
 // ---------------------------------------------------------------------------
+// Declarative behaviour. Values travel in data-* attributes, never inside inline
+// JavaScript: logged email is untrusted, and HTML escaping does not protect a
+// string inside an onclick.
+//   data-copy="text"    copy that text        data-copy-code   copy the nearest <pre>
+//   data-href (on tr)   row opens that page   data-no-row-nav  cell opts out of it
+//   data-autosubmit     submit on change      data-toast       show a toast on load
+// ---------------------------------------------------------------------------
+document.addEventListener('click', function(e) {
+    var copy = e.target.closest('[data-copy]');
+    if (copy) { copyToClipboard(copy.dataset.copy, copy); return; }
+    var code = e.target.closest('[data-copy-code]');
+    if (code) { copyCodeBlock(code); return; }
+    var row = e.target.closest('tr[data-href]');
+    if (row && !e.target.closest('a, button, input, select, label, [data-no-row-nav]')) {
+        window.location = row.dataset.href;
+    }
+});
+
+document.addEventListener('change', function(e) {
+    if (e.target.matches('[data-autosubmit]')) e.target.form.requestSubmit();
+});
+
+document.addEventListener('DOMContentLoaded', function() {
+    document.querySelectorAll('[data-toast]').forEach(function(el) { showToast(el.dataset.toast); });
+});
+
+// ---------------------------------------------------------------------------
 // Keyboard shortcuts (/, j, k, Enter, Esc)
 // ---------------------------------------------------------------------------
 document.addEventListener('keydown', function(e) {

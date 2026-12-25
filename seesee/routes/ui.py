@@ -4,7 +4,6 @@ import contextlib
 import json
 import math
 import secrets
-import uuid
 from datetime import timedelta
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Query, Request, status
@@ -14,13 +13,10 @@ from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 from starlette.responses import Response
 
 from seesee import keys
+from seesee.app_service import create_app_record, delete_app_record, rotate_primary_key
 from seesee.auth import (
-    API_KEY_PREFIX,
     SESSION_COOKIE_NAME,
     create_session_token,
-    generate_api_key,
-    generate_slug,
-    hash_secret,
 )
 from seesee.config import settings
 from seesee.csrf import require_csrf, require_csrf_if_session
@@ -35,7 +31,6 @@ from seesee.timezone import (
     format_for_display,
     iso_in_days,
     utc_cutoff_iso,
-    utc_now_iso,
 )
 
 router = APIRouter(tags=["ui"])
@@ -543,48 +538,9 @@ async def create_app_ui(
     body_storage_mode: str = Form("full"),
 ) -> RedirectResponse:
     """Create a new app via the web UI form."""
-    db = await get_db()
-
     if body_storage_mode not in VALID_BODY_STORAGE_MODES:
         body_storage_mode = "full"
-
-    # Generate slug with collision handling
-    base_slug = generate_slug(name)
-    slug = base_slug
-    suffix = 2
-    while True:
-        cursor = await db.execute("SELECT 1 FROM apps WHERE slug = ?", (slug,))
-        if await cursor.fetchone() is None:
-            break
-        slug = f"{base_slug}-{suffix}"
-        suffix += 1
-
-    app_id = str(uuid.uuid4())
-    api_key = generate_api_key()
-    key_prefix = api_key[len(API_KEY_PREFIX) : len(API_KEY_PREFIX) + 8]
-    api_key_hash = hash_secret(api_key)
-
-    smtp_username = slug
-
-    now_iso = utc_now_iso()
-
-    await db.execute(
-        """INSERT INTO apps (id, name, slug, api_key, key_prefix, smtp_username, smtp_password,
-                             body_storage_mode, created_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
-        (
-            app_id,
-            name,
-            slug,
-            api_key_hash,
-            key_prefix,
-            smtp_username,
-            api_key_hash,
-            body_storage_mode,
-            now_iso,
-        ),
-    )
-    await db.commit()
+    app = await create_app_record(name=name, body_storage_mode=body_storage_mode)
 
     # Flash credentials via signed cookie (consumed on next page load)
     response = RedirectResponse(url="/apps", status_code=303)
@@ -593,10 +549,10 @@ async def create_app_ui(
         response,
         {
             "created_credentials": {
-                "api_key": api_key,
-                "smtp_username": smtp_username,
+                "api_key": app["api_key"],
+                "smtp_username": app["smtp_username"],
                 "env_vars": _build_env_vars(
-                    app_id, slug, api_key, settings.base_url, settings.smtp_port
+                    app["id"], app["slug"], app["api_key"], settings.base_url, settings.smtp_port
                 ),
             }
         },
@@ -612,21 +568,9 @@ async def rotate_key_ui(
     _csrf: None = Depends(require_csrf),
 ) -> RedirectResponse:
     """Rotate an app's API key via the web UI."""
-    db = await get_db()
-
-    cursor = await db.execute("SELECT id FROM apps WHERE id = ?", (app_id,))
-    if await cursor.fetchone() is None:
+    new_key = await rotate_primary_key(app_id, created_by="admin")
+    if new_key is None:
         return RedirectResponse(url="/apps", status_code=303)
-
-    new_key = generate_api_key()
-    new_prefix = new_key[len(API_KEY_PREFIX) : len(API_KEY_PREFIX) + 8]
-    new_hash = hash_secret(new_key)
-
-    await db.execute(
-        "UPDATE apps SET api_key = ?, key_prefix = ?, smtp_password = ? WHERE id = ?",
-        (new_hash, new_prefix, new_hash, app_id),
-    )
-    await db.commit()
 
     response = RedirectResponse(url="/apps", status_code=303)
     _set_flash(request, response, {"rotated_key": new_key})
@@ -890,32 +834,12 @@ async def delete_app_ui(
     _csrf: None = Depends(require_csrf),
 ) -> RedirectResponse:
     """Delete an app and all its emails via the web UI."""
-    db = await get_db()
-
-    cursor = await db.execute("SELECT id, name FROM apps WHERE id = ?", (app_id,))
-    app = await cursor.fetchone()
-    if app is None:
+    deleted = await delete_app_record(app_id)
+    if deleted is None:
         return RedirectResponse(url="/apps", status_code=303)
 
-    cursor = await db.execute("SELECT COUNT(*) as cnt FROM emails WHERE app_id = ?", (app_id,))
-    email_count = (await cursor.fetchone())["cnt"]
-
-    # Delete emails first (FK constraint: no CASCADE), then the app
-    await db.execute("DELETE FROM emails WHERE app_id = ?", (app_id,))
-    await db.execute("DELETE FROM apps WHERE id = ?", (app_id,))
-    await db.commit()
-
     response = RedirectResponse(url="/apps", status_code=303)
-    _set_flash(
-        request,
-        response,
-        {
-            "deleted_app": {
-                "name": app["name"],
-                "email_count": email_count,
-            }
-        },
-    )
+    _set_flash(request, response, {"deleted_app": deleted})
     return response
 
 

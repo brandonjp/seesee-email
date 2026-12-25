@@ -340,7 +340,7 @@ def resolve_smtp_password(smtp_username: str, password: str) -> dict | None:
                     (now, row["id"], _debounce_cutoff(now)),
                 )
                 db.commit()
-                return dict(app_row)
+                return dict(app_row) | {"key_id": row["id"]}
         # 0.20.0 legacy fallback (delete with the legacy columns, see NEXT.md): app created by an old
         # container after the backfill — verify against apps.api_key directly.
         if verify_secret(password, app_row["api_key"]):

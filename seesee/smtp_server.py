@@ -19,9 +19,10 @@ from aiosmtpd.smtp import SMTP, AuthResult, Envelope, LoginPassword, Session
 
 from seesee.config import settings
 from seesee.database import get_db
-from seesee.keys import resolve_smtp_password
+from seesee.keys import key_is_active, resolve_smtp_password
 from seesee.models import EmailLogRequest
 from seesee.store import insert_email
+from seesee.timezone import utc_now_iso
 
 logger = logging.getLogger("seesee.smtp")
 
@@ -194,6 +195,32 @@ def _parse_address_list(header_values: list | None) -> list[str]:
 # ---------------------------------------------------------------------------
 
 
+async def _refresh_app(app: dict) -> dict | None:
+    """Return the app of an open connection as it is now, or None if its key has ended.
+
+    A mail program may keep one connection for hours. Without this, a rotated key would
+    go on working there and a new redaction setting would not apply.
+    """
+    try:
+        db = await get_db()
+        cursor = await db.execute("SELECT * FROM apps WHERE id = ?", (app["id"],))
+        row = await cursor.fetchone()
+        if row is None:
+            return None
+        key_id = app.get("key_id")
+        if key_id is None:  # signed in with the legacy column
+            return dict(row) if row["api_key"] == app["api_key"] else None
+        cursor = await db.execute("SELECT * FROM api_keys WHERE id = ?", (key_id,))
+        key = await cursor.fetchone()
+        if key is None or not key_is_active(key, utc_now_iso())[0]:
+            return None
+        return dict(row) | {"key_id": key_id}
+    except Exception:
+        # Better to log the email with the settings from sign-in than to lose it
+        logger.exception("Could not re-check an SMTP connection")
+        return app
+
+
 class SeeSeeHandler:
     """aiosmtpd handler that logs emails to the database."""
 
@@ -221,6 +248,9 @@ class SeeSeeHandler:
     ) -> str:
         """Accept sender address (require prior AUTH)."""
         if not getattr(session, "app", None):
+            return "530 5.7.0 Authentication required"
+        session.app = await _refresh_app(session.app)  # type: ignore[attr-defined]
+        if session.app is None:
             return "530 5.7.0 Authentication required"
         envelope.mail_from = address
         return "250 OK"
@@ -272,10 +302,10 @@ class SeeSeeHandler:
             await (await get_db()).commit()
 
             logger.info(
-                "SMTP email logged: id=%s app=%s to=%s",
+                "SMTP email logged: id=%s app=%r recipients=%d",
                 email_id,
                 app["name"],
-                to_addresses,
+                len(to_addresses),
             )
             return "250 Message accepted for delivery"
 

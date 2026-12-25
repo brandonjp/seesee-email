@@ -8,7 +8,9 @@ from unittest.mock import MagicMock
 import pytest
 from aiosmtpd.smtp import Envelope, Session
 
+from seesee.app_service import create_app_record
 from seesee.database import get_db
+from seesee.keys import resolve_smtp_password
 from seesee.smtp_server import (
     SeeSeeHandler,
     SmtpAuthenticator,
@@ -309,7 +311,8 @@ class TestSeeSeeHandler:
     async def test_handle_mail_with_auth(self):
         """MAIL FROM is accepted with authenticated session."""
         handler = SeeSeeHandler()
-        app = {"id": "test", "name": "Test", "body_storage_mode": "full"}
+        record = await create_app_record(name="Test")
+        app = resolve_smtp_password(record["smtp_username"], record["api_key"])
         session = _make_session(app=app)
         envelope = Envelope()
         result = await handler.handle_MAIL(MagicMock(), session, envelope, "a@b.com", [])

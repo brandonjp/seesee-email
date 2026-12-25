@@ -96,6 +96,7 @@ async def test_unsubscribe_check_only_where_asked(
     assert await _kinds() == ["no_unsubscribe"]
     db = await get_db()
     await db.execute("UPDATE emails SET body_html = '<a>Unsubscribe</a>'")
+    await db.commit()
     assert await insights.find() == []
 
 

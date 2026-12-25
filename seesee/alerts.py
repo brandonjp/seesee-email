@@ -10,6 +10,8 @@ from seesee.insights import quiet_cutoff
 from seesee.timezone import utc_now_iso
 
 logger = logging.getLogger("seesee.alerts")
+# httpx logs the full URL of every request at INFO, and a webhook URL is often a secret
+logging.getLogger("httpx").setLevel(logging.WARNING)
 
 
 async def _post(url: str, payload: dict) -> None:

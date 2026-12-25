@@ -3,6 +3,7 @@
 API keys are long and random, so guessing them is hopeless and they are not limited.
 """
 
+import ipaddress
 import time
 
 from starlette.requests import Request
@@ -20,6 +21,20 @@ _failures: dict[str, list[float]] = {}
 def reset() -> None:
     """Forget every failure."""
     _failures.clear()
+
+
+def client_key(scope) -> str:
+    """Return what to count failures by: the address, or the /64 network for IPv6."""
+    host = scope["client"][0] if scope.get("client") else "unknown"
+    try:
+        address = ipaddress.ip_address(host)
+    except ValueError:
+        return host
+    if address.version == 4:
+        return host
+    if address.ipv4_mapped:
+        return str(address.ipv4_mapped)
+    return str(ipaddress.ip_network((int(address), 64), strict=False))
 
 
 def _recent(client: str) -> list[float]:
@@ -55,7 +70,7 @@ class PasswordThrottleMiddleware:
     async def __call__(self, scope, receive, send) -> None:
         if scope["type"] != "http" or not _uses_password(scope):
             return await self.app(scope, receive, send)
-        client = scope["client"][0] if scope.get("client") else "unknown"
+        client = client_key(scope)
         recent = _recent(client)
         if len(recent) >= MAX_FAILURES:
             wait = max(1, int(recent[0] + WINDOW_SECONDS - time.monotonic()) + 1)

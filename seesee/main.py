@@ -16,7 +16,7 @@ from seesee.config import settings
 from seesee.database import close_db, get_db, init_db
 from seesee.mcp_server import build_mcp_asgi_app, create_mcp_server
 from seesee.retention import start_retention_scheduler, stop_retention_scheduler
-from seesee.routes import admin, apps, emails, export, ingest, stats, ui, webhooks
+from seesee.routes import admin, apps, emails, export, ingest, metrics, stats, ui, webhooks
 from seesee.security_headers import SecurityHeadersMiddleware
 from seesee.smtp_server import start_smtp_server, stop_smtp_server
 
@@ -135,6 +135,7 @@ app.include_router(apps.router)
 app.include_router(emails.router)
 app.include_router(export.router)
 app.include_router(stats.router)
+app.include_router(metrics.router)
 app.include_router(admin.router)
 app.include_router(webhooks.router)
 app.include_router(ui.router)

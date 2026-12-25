@@ -201,24 +201,19 @@ async def _refresh_app(app: dict) -> dict | None:
     A mail program may keep one connection for hours. Without this, a rotated key would
     go on working there and a new redaction setting would not apply.
     """
-    try:
-        db = await get_db()
-        cursor = await db.execute("SELECT * FROM apps WHERE id = ?", (app["id"],))
-        row = await cursor.fetchone()
-        if row is None:
-            return None
-        key_id = app.get("key_id")
-        if key_id is None:  # signed in with the legacy column
-            return dict(row) if row["api_key"] == app["api_key"] else None
-        cursor = await db.execute("SELECT * FROM api_keys WHERE id = ?", (key_id,))
-        key = await cursor.fetchone()
-        if key is None or not key_is_active(key, utc_now_iso())[0]:
-            return None
-        return dict(row) | {"key_id": key_id}
-    except Exception:
-        # Better to log the email with the settings from sign-in than to lose it
-        logger.exception("Could not re-check an SMTP connection")
-        return app
+    db = await get_db()
+    cursor = await db.execute("SELECT * FROM apps WHERE id = ?", (app["id"],))
+    row = await cursor.fetchone()
+    if row is None:
+        return None
+    key_id = app.get("key_id")
+    if key_id is None:  # signed in with the legacy column
+        return dict(row) if row["api_key"] == app["api_key"] else None
+    cursor = await db.execute("SELECT * FROM api_keys WHERE id = ?", (key_id,))
+    key = await cursor.fetchone()
+    if key is None or not key_is_active(key, utc_now_iso())[0]:
+        return None
+    return dict(row) | {"key_id": key_id}
 
 
 class SeeSeeHandler:
@@ -249,7 +244,12 @@ class SeeSeeHandler:
         """Accept sender address (require prior AUTH)."""
         if not getattr(session, "app", None):
             return "530 5.7.0 Authentication required"
-        session.app = await _refresh_app(session.app)  # type: ignore[attr-defined]
+        try:
+            session.app = await _refresh_app(session.app)  # type: ignore[attr-defined]
+        except Exception:
+            # A temporary error: the sender keeps the email and tries again
+            logger.exception("Could not re-check an SMTP connection")
+            return "451 4.3.0 Temporary failure, please try again"
         if session.app is None:
             return "530 5.7.0 Authentication required"
         envelope.mail_from = address

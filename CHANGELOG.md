@@ -44,7 +44,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A startup `WARNING` when `SEESEE_BASE_URL` is an `http://` URL on a non-local host — the one configuration mistake that has no other visible symptom (v0.20.2-dev)
 
 ### Security
-- A key that is rotated, revoked, or expired also stops on SMTP connections that are already open, and a changed redaction setting applies to them from the next email (v0.23.0-dev)
+- A key that is rotated, revoked, or expired also stops on SMTP connections that are already open, and a changed redaction setting applies to them from the next email. If that check fails, the sender is asked to try again (v0.23.0-dev)
 - The log names no recipient address when an email arrives over SMTP, and never the address of the alert webhook, which is often a secret (v0.23.0-dev)
 - The limit on wrong passwords counts an IPv6 network (/64) as one client, because one subscriber has all of its addresses (v0.23.0-dev)
 - The session of an added user means nothing to versions before 0.23, which would have taken it for the admin's after going back to one (v0.23.0-dev)

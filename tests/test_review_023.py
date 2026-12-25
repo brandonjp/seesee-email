@@ -238,3 +238,28 @@ async def test_dashboard_hints_do_not_use_the_connection_that_logs_email(monkeyp
     await db.set_trace_callback(statements.append)
     await insights.find()
     assert [s for s in statements if "FROM emails" in s] == []
+
+
+async def test_a_failed_key_check_asks_the_sender_to_retry(client, admin_auth_header, monkeypatch):
+    """When the key cannot be checked, the email is neither taken on trust nor refused for
+    good, and the connection works again as soon as the database does."""
+    from types import SimpleNamespace
+
+    from seesee import smtp_server
+
+    app = await create_test_app(client, admin_auth_header)
+    session = SimpleNamespace(app=_smtp_login(app))
+    envelope = SimpleNamespace(mail_from=None)
+    handler = smtp_server.SeeSeeHandler()
+
+    async def broken():
+        raise sqlite3.OperationalError("disk I/O error")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(smtp_server, "get_db", broken)
+        reply = await handler.handle_MAIL(None, session, envelope, "a@example.com", [])
+    assert reply.startswith("451 ")
+    assert envelope.mail_from is None
+
+    reply = await handler.handle_MAIL(None, session, envelope, "a@example.com", [])
+    assert reply == "250 OK"

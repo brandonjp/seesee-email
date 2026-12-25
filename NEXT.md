@@ -7,6 +7,12 @@
 
 ## 1. Update the live instance to 0.23.0-dev
 
+> **Done 2026-12-25, 01:34 Central**, from commit `7625885`. Checked live: all 8 apps and 32 emails kept, sign-in,
+> search, an email logged over REST and over SMTP, a rotated key refused on both, and script text in a subject shown
+> as plain text. Backup: `/data/before-0.23.db` on the server and a copy on the Mac; delete both about 2027-01-08.
+> **Left:** step 6 (docs site), and a build with the later fix `4c31c8e` (a failed key check asks the sender to
+> retry), both after January 1, when GitHub Actions minutes are free again.
+
 The live instance runs `0.22.0-dev`. It misses two security fixes (stored text could run as script in the admin UI, and a key rotated in the UI kept working). This is one step, about 15 minutes, most of it the image build.
 
 **No image exists yet.** `main` was pushed with `[skip ci]` to save GitHub Actions minutes, so `latest` on GHCR is still `0.22.0-dev`.

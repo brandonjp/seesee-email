@@ -60,6 +60,9 @@ The database directory must be writable. In Docker, mount a volume at `/data` fo
 |----------|------|---------|-------------|
 | `SEESEE_SMTP_ENABLED` | bool | `true` | Enable the built-in SMTP server |
 | `SEESEE_SMTP_PORT` | int | `2525` | SMTP server listen port |
+| `SEESEE_SMTP_TLS_CERT` | string | *(empty)* | Path to a PEM certificate with its chain. Set together with the key to offer STARTTLS |
+| `SEESEE_SMTP_TLS_KEY` | string | *(empty)* | Path to the certificate's private key |
+| `SEESEE_SMTP_REQUIRE_TLS` | bool | `false` | Refuse logins and mail on a connection that has not switched to TLS |
 
 ## Retention
 

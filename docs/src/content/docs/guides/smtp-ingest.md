@@ -59,6 +59,24 @@ Point your application at SeeSee:
 | **Encryption** | None (for internal/local use) |
 | **Auth** | Required (LOGIN or PLAIN) |
 
+## Encryption with STARTTLS
+
+Without a certificate, passwords and mail cross the network unencrypted. That is fine between
+containers on one host. If an app connects over a network you do not control, give SeeSee a
+certificate:
+
+```bash
+SEESEE_SMTP_TLS_CERT=/certs/fullchain.pem
+SEESEE_SMTP_TLS_KEY=/certs/privkey.pem
+SEESEE_SMTP_REQUIRE_TLS=true   # optional: refuse logins without encryption
+```
+
+- Mount the files into the container so that the user SeeSee runs as can read them.
+- Without `SEESEE_SMTP_REQUIRE_TLS`, clients that do not ask for STARTTLS still get in.
+- A renewed certificate is picked up on the next connection. No restart is needed.
+- A missing or unreadable file stops the start, rather than quietly dropping encryption.
+- Only STARTTLS is supported, not implicit TLS (usually port 465).
+
 ## Client configuration examples
 
 ### Generic SMTP settings
@@ -69,7 +87,7 @@ Port:     2525
 Username: my-app
 Password: (your API key)
 Auth:     LOGIN or PLAIN
-TLS:      None (use a reverse proxy for TLS)
+TLS:      None, or STARTTLS if you set it up (see below)
 ```
 
 ### Python (smtplib)

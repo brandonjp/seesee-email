@@ -60,10 +60,12 @@ def _get_templates() -> Jinja2Templates:
 # Integration ENV vars
 # ---------------------------------------------------------------------------
 
-# The SMTP ingest server (aiosmtpd) does not speak TLS — TLS is terminated by a
-# reverse proxy. "null" tells the consuming mail client to use no encryption;
-# the SMTP Settings tab shows this as "none".
-SMTP_ENCRYPTION = "null"
+
+def _smtp_encryption() -> str:
+    """The encryption setting a mail client needs: "tls" means STARTTLS, "null" none."""
+    return "tls" if settings.smtp_tls_cert else "null"
+
+
 API_KEY_PLACEHOLDER = "ss_YOUR_API_KEY"
 
 
@@ -90,7 +92,7 @@ def _build_env_vars(app_id: str, slug: str, api_key: str, base_url: str, smtp_po
             f"MAIL_SEESEE_SMTP_PORT={smtp_port}",
             f"MAIL_SEESEE_SMTP_USERNAME={slug}",
             f"MAIL_SEESEE_SMTP_PASSWORD={api_key}",
-            f"MAIL_SEESEE_SMTP_ENCRYPTION={SMTP_ENCRYPTION}",
+            f"MAIL_SEESEE_SMTP_ENCRYPTION={_smtp_encryption()}",
             "",
             "# Base URL",
             f"MAIL_SEESEE_URL={base_url}",
@@ -681,6 +683,9 @@ async def app_detail(
             "app": app,
             "base_url": settings.base_url,
             "smtp_port": settings.smtp_port,
+            "smtp_tls": "required"
+            if settings.smtp_require_tls
+            else ("available" if settings.smtp_tls_cert else ""),
             "smtp_host": _smtp_host(settings.base_url, settings.smtp_port),
             "env_vars": _build_env_vars(
                 app["id"],

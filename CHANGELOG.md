@@ -27,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 > behaviour and a raised dependency floor.
 
 ### Added
+- **STARTTLS for SMTP ingest.** Set `SEESEE_SMTP_TLS_CERT` and `SEESEE_SMTP_TLS_KEY` to offer it and `SEESEE_SMTP_REQUIRE_TLS=true` to insist on it. A renewed certificate is used without a restart. Without a certificate nothing changes (v0.23.0-dev)
 - **Remove personal data before an email is stored.** Off by default. `SEESEE_REDACT`, or the settings of one app, can remove email addresses, phone numbers, IP addresses, and card numbers from every stored field, and replace recipients with a code that keeps data export and erasure working. It finds recognisable shapes only and does not make an email anonymous (v0.23.0-dev)
 - **Optional open and click records.** Off by default and set per app. SeeSee stores what a verified Resend or SendGrid webhook reports: counts, first and last times, and clicked links without query strings or tokens. No IP addresses or devices, no SeeSee pixel, no link rewriting, no redirect; the email is unchanged either way. Opens made by a mail proxy are counted apart. New: `track_engagement` on an app, `tracking` on an email and in exports, `DELETE /api/v1/apps/{id}/tracking` (v0.23.0-dev)
 - Keys minted on an app's page can expire (90 or 365 days). The default stays "Never", and the key table shows the expiry (v0.23.0-dev)

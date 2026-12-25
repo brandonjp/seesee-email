@@ -20,7 +20,7 @@
                    class="block w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 pl-10 pr-3 py-2 text-sm shadow-sm focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent">
         </div>
         {% if apps %}
-        <select name="app_id" aria-label="Filter by app" onchange="this.form.requestSubmit()" class="rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-3 py-2 text-sm focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent">
+        <select name="app_id" aria-label="Filter by app" data-autosubmit class="rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-3 py-2 text-sm focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent">
             <option value="">All apps</option>
             {% for app in apps %}
             <option value="{{ app.id }}" {{ 'selected' if app_id == app.id else '' }}>{{ app.name }}</option>
@@ -28,7 +28,7 @@
         </select>
         {% endif %}
         {% if statuses %}
-        <select name="status" aria-label="Filter by status" onchange="this.form.requestSubmit()" class="rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-3 py-2 text-sm focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent">
+        <select name="status" aria-label="Filter by status" data-autosubmit class="rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-3 py-2 text-sm focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent">
             <option value="">All statuses</option>
             {% for s in statuses %}
             <option value="{{ s }}" {{ 'selected' if status_filter == s else '' }}>{{ s }}</option>
@@ -36,7 +36,7 @@
         </select>
         {% endif %}
         {% if providers %}
-        <select name="provider" aria-label="Filter by provider" onchange="this.form.requestSubmit()" class="rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-3 py-2 text-sm focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent">
+        <select name="provider" aria-label="Filter by provider" data-autosubmit class="rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-3 py-2 text-sm focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent">
             <option value="">All providers</option>
             {% for p in providers %}
             <option value="{{ p }}" {{ 'selected' if provider_filter == p else '' }}>{{ p }}</option>
@@ -117,8 +117,7 @@
                 <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
                     {% for email in emails %}
                     <tr class="hover:bg-gray-50 active:bg-gray-100 dark:hover:bg-gray-700/50 dark:active:bg-gray-700 cursor-pointer transition-colors"
-                        data-href="/emails/{{ email.id }}"
-                        onclick="window.location='/emails/{{ email.id }}'">
+                        data-href="/emails/{{ email.id }}">
                         <td class="px-4 py-3">
                             <div class="font-medium truncate max-w-xs" title="{{ email.subject }}">{{ email.subject }}</div>
                         </td>

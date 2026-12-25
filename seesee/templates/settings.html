@@ -162,7 +162,7 @@
             <p class="text-sm font-semibold text-accent">Key created for "{{ flash.new_mgmt_key_label }}" — shown once, store it now.</p>
             <div class="flex items-center gap-2">
                 <code class="bg-gray-100 dark:bg-gray-700 px-2 py-1 rounded text-xs break-all">{{ flash.new_mgmt_key }}</code>
-                <button onclick="copyToClipboard('{{ flash.new_mgmt_key }}', this)" class="p-1.5 text-gray-400 hover:text-accent active:text-accent transition-colors shrink-0" aria-label="Copy to clipboard" title="Copy">
+                <button data-copy="{{ flash.new_mgmt_key }}" class="p-1.5 text-gray-400 hover:text-accent active:text-accent transition-colors shrink-0" aria-label="Copy to clipboard" title="Copy">
                     <svg class="w-3.5 h-3.5 copy-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
                     <svg class="w-3.5 h-3.5 check-icon hidden text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
                 </button>

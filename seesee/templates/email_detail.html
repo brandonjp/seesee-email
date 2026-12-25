@@ -26,7 +26,7 @@
                     <span class="inline-flex items-center gap-1 text-xs text-gray-400 dark:text-gray-500">
                         &middot;
                         <code class="font-mono">{{ email.id }}</code>
-                        <button onclick="copyToClipboard('{{ email.id }}', this)" class="p-1 -m-1 text-gray-400 hover:text-accent active:text-accent transition-colors" aria-label="Copy email ID" title="Copy ID">
+                        <button data-copy="{{ email.id }}" class="p-1 -m-1 text-gray-400 hover:text-accent active:text-accent transition-colors" aria-label="Copy email ID" title="Copy ID">
                             <svg class="w-3 h-3 copy-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
                             <svg class="w-3 h-3 check-icon hidden text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
                         </button>
@@ -77,7 +77,7 @@
             <div class="flex gap-2 items-start">
                 <span class="text-gray-500 dark:text-gray-400 w-16 shrink-0">From</span>
                 <span class="font-medium break-all flex-1 min-w-0">{{ email.from_address }}</span>
-                <button onclick="copyToClipboard('{{ email.from_address }}', this)" class="p-1.5 -m-1.5 text-gray-400 hover:text-accent active:text-accent transition-colors shrink-0" aria-label="Copy to clipboard" title="Copy">
+                <button data-copy="{{ email.from_address }}" class="p-1.5 -m-1.5 text-gray-400 hover:text-accent active:text-accent transition-colors shrink-0" aria-label="Copy to clipboard" title="Copy">
                     <svg class="w-3.5 h-3.5 copy-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
                     <svg class="w-3.5 h-3.5 check-icon hidden text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
                 </button>
@@ -85,7 +85,7 @@
             <div class="flex gap-2 items-start">
                 <span class="text-gray-500 dark:text-gray-400 w-16 shrink-0">To</span>
                 <span class="break-all flex-1 min-w-0">{{ email.to_addresses | join(', ') }}</span>
-                <button onclick="copyToClipboard('{{ email.to_addresses | join(', ') }}', this)" class="p-1.5 -m-1.5 text-gray-400 hover:text-accent active:text-accent transition-colors shrink-0" aria-label="Copy to clipboard" title="Copy">
+                <button data-copy="{{ email.to_addresses | join(', ') }}" class="p-1.5 -m-1.5 text-gray-400 hover:text-accent active:text-accent transition-colors shrink-0" aria-label="Copy to clipboard" title="Copy">
                     <svg class="w-3.5 h-3.5 copy-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
                     <svg class="w-3.5 h-3.5 check-icon hidden text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
                 </button>
@@ -94,7 +94,7 @@
             <div class="flex gap-2 items-start">
                 <span class="text-gray-500 dark:text-gray-400 w-16 shrink-0">CC</span>
                 <span class="break-all flex-1 min-w-0">{{ email.cc_addresses | join(', ') }}</span>
-                <button onclick="copyToClipboard('{{ email.cc_addresses | join(', ') }}', this)" class="p-1.5 -m-1.5 text-gray-400 hover:text-accent active:text-accent transition-colors shrink-0" aria-label="Copy to clipboard" title="Copy">
+                <button data-copy="{{ email.cc_addresses | join(', ') }}" class="p-1.5 -m-1.5 text-gray-400 hover:text-accent active:text-accent transition-colors shrink-0" aria-label="Copy to clipboard" title="Copy">
                     <svg class="w-3.5 h-3.5 copy-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
                     <svg class="w-3.5 h-3.5 check-icon hidden text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
                 </button>
@@ -104,7 +104,7 @@
             <div class="flex gap-2 items-start">
                 <span class="text-gray-500 dark:text-gray-400 w-16 shrink-0">BCC</span>
                 <span class="break-all flex-1 min-w-0">{{ email.bcc_addresses | join(', ') }}</span>
-                <button onclick="copyToClipboard('{{ email.bcc_addresses | join(', ') }}', this)" class="p-1.5 -m-1.5 text-gray-400 hover:text-accent active:text-accent transition-colors shrink-0" aria-label="Copy to clipboard" title="Copy">
+                <button data-copy="{{ email.bcc_addresses | join(', ') }}" class="p-1.5 -m-1.5 text-gray-400 hover:text-accent active:text-accent transition-colors shrink-0" aria-label="Copy to clipboard" title="Copy">
                     <svg class="w-3.5 h-3.5 copy-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
                     <svg class="w-3.5 h-3.5 check-icon hidden text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
                 </button>
@@ -114,7 +114,7 @@
             <div class="flex gap-2 items-start">
                 <span class="text-gray-500 dark:text-gray-400 w-16 shrink-0">Reply-To</span>
                 <span class="break-all flex-1 min-w-0">{{ email.reply_to }}</span>
-                <button onclick="copyToClipboard('{{ email.reply_to }}', this)" class="p-1.5 -m-1.5 text-gray-400 hover:text-accent active:text-accent transition-colors shrink-0" aria-label="Copy to clipboard" title="Copy">
+                <button data-copy="{{ email.reply_to }}" class="p-1.5 -m-1.5 text-gray-400 hover:text-accent active:text-accent transition-colors shrink-0" aria-label="Copy to clipboard" title="Copy">
                     <svg class="w-3.5 h-3.5 copy-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
                     <svg class="w-3.5 h-3.5 check-icon hidden text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
                 </button>
@@ -174,7 +174,7 @@
                 {% if email.body_html %}
                 <div class="relative group/code">
                     <pre class="text-xs bg-gray-50 dark:bg-gray-900 rounded-lg p-4 overflow-x-auto max-h-96 whitespace-pre-wrap break-words"><code>{{ email.body_html }}</code></pre>
-                    <button onclick="copyCodeBlock(this)" class="code-copy-btn absolute top-2 right-2 p-1.5 rounded-md bg-white/80 dark:bg-gray-800/80 text-gray-400 hover:text-accent active:text-accent" aria-label="Copy HTML source" title="Copy">
+                    <button data-copy-code class="code-copy-btn absolute top-2 right-2 p-1.5 rounded-md bg-white/80 dark:bg-gray-800/80 text-gray-400 hover:text-accent active:text-accent" aria-label="Copy HTML source" title="Copy">
                         <svg class="w-4 h-4 copy-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
                         <svg class="w-4 h-4 check-icon hidden text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
                     </button>
@@ -189,7 +189,7 @@
                 {% if email.body_text %}
                 <div class="relative group/code">
                     <pre class="text-sm bg-gray-50 dark:bg-gray-900 rounded-lg p-4 overflow-x-auto max-h-96 whitespace-pre-wrap break-words">{{ email.body_text }}</pre>
-                    <button onclick="copyCodeBlock(this)" class="code-copy-btn absolute top-2 right-2 p-1.5 rounded-md bg-white/80 dark:bg-gray-800/80 text-gray-400 hover:text-accent active:text-accent" aria-label="Copy plain text" title="Copy">
+                    <button data-copy-code class="code-copy-btn absolute top-2 right-2 p-1.5 rounded-md bg-white/80 dark:bg-gray-800/80 text-gray-400 hover:text-accent active:text-accent" aria-label="Copy plain text" title="Copy">
                         <svg class="w-4 h-4 copy-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
                         <svg class="w-4 h-4 check-icon hidden text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
                     </button>
@@ -197,7 +197,7 @@
                 {% elif email.body_preview %}
                 <div class="relative group/code">
                     <pre class="text-sm bg-gray-50 dark:bg-gray-900 rounded-lg p-4 overflow-x-auto max-h-96 whitespace-pre-wrap break-words">{{ email.body_preview }}</pre>
-                    <button onclick="copyCodeBlock(this)" class="code-copy-btn absolute top-2 right-2 p-1.5 rounded-md bg-white/80 dark:bg-gray-800/80 text-gray-400 hover:text-accent active:text-accent" aria-label="Copy text" title="Copy">
+                    <button data-copy-code class="code-copy-btn absolute top-2 right-2 p-1.5 rounded-md bg-white/80 dark:bg-gray-800/80 text-gray-400 hover:text-accent active:text-accent" aria-label="Copy text" title="Copy">
                         <svg class="w-4 h-4 copy-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
                         <svg class="w-4 h-4 check-icon hidden text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
                     </button>
@@ -214,7 +214,7 @@
                         <span class="text-gray-500 dark:text-gray-400 w-24 sm:w-40 shrink-0">Provider</span>
                         <span class="flex-1 min-w-0">{{ email.provider or '—' }}</span>
                         {% if email.provider %}
-                        <button onclick="copyToClipboard('{{ email.provider }}', this)" class="p-1.5 -m-1.5 text-gray-400 hover:text-accent active:text-accent transition-colors shrink-0" aria-label="Copy" title="Copy">
+                        <button data-copy="{{ email.provider }}" class="p-1.5 -m-1.5 text-gray-400 hover:text-accent active:text-accent transition-colors shrink-0" aria-label="Copy" title="Copy">
                             <svg class="w-3.5 h-3.5 copy-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
                             <svg class="w-3.5 h-3.5 check-icon hidden text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
                         </button>
@@ -224,7 +224,7 @@
                         <span class="text-gray-500 dark:text-gray-400 w-24 sm:w-40 shrink-0">Provider Message ID</span>
                         <span class="break-all flex-1 min-w-0">{{ email.provider_message_id or '—' }}</span>
                         {% if email.provider_message_id %}
-                        <button onclick="copyToClipboard('{{ email.provider_message_id }}', this)" class="p-1.5 -m-1.5 text-gray-400 hover:text-accent active:text-accent transition-colors shrink-0" aria-label="Copy" title="Copy">
+                        <button data-copy="{{ email.provider_message_id }}" class="p-1.5 -m-1.5 text-gray-400 hover:text-accent active:text-accent transition-colors shrink-0" aria-label="Copy" title="Copy">
                             <svg class="w-3.5 h-3.5 copy-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
                             <svg class="w-3.5 h-3.5 check-icon hidden text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
                         </button>

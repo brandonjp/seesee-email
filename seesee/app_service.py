@@ -107,3 +107,65 @@ async def create_app_record(
         "api_key": api_key,
         "smtp_username": smtp_username,
     }
+
+
+async def rotate_primary_key(app_id: str, created_by: str) -> str | None:
+    """Replace an app's primary key and revoke the old one in the same transaction.
+
+    Returns the new plaintext key, or None if the app does not exist. Shared by the
+    REST route and the web UI so that "rotate" always kills the old key.
+    """
+    db = await get_db()
+    cursor = await db.execute("SELECT api_key FROM apps WHERE id = ?", (app_id,))
+    row = await cursor.fetchone()
+    if row is None:
+        return None
+
+    new_key = generate_api_key()
+    new_prefix = new_key[len(API_KEY_PREFIX) : len(API_KEY_PREFIX) + 8]
+    new_hash = hash_secret(new_key)
+    now_iso = utc_now_iso()
+
+    await db.execute(
+        "UPDATE apps SET api_key = ?, key_prefix = ?, smtp_password = ? WHERE id = ?",
+        (new_hash, new_prefix, new_hash, app_id),
+    )
+    await db.execute(
+        "UPDATE api_keys SET revoked_at = ? "
+        "WHERE app_id = ? AND key_hash = ? AND revoked_at IS NULL",
+        (now_iso, app_id, row["api_key"]),
+    )
+    await db.execute(
+        "INSERT INTO api_keys (id, key_hash, key_prefix, label, app_id, scopes, "
+        "created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        (
+            str(uuid.uuid4()),
+            new_hash,
+            new_prefix,
+            "default",
+            app_id,
+            '["emails:read","emails:write"]',
+            created_by,
+            now_iso,
+        ),
+    )
+    await db.commit()
+    return new_key
+
+
+async def delete_app_record(app_id: str) -> dict | None:
+    """Delete an app with its emails and keys. Returns its name and email count, or None."""
+    db = await get_db()
+    cursor = await db.execute("SELECT name FROM apps WHERE id = ?", (app_id,))
+    app = await cursor.fetchone()
+    if app is None:
+        return None
+    cursor = await db.execute("SELECT COUNT(*) as cnt FROM emails WHERE app_id = ?", (app_id,))
+    email_count = (await cursor.fetchone())["cnt"]
+
+    # Children first: the foreign keys have no CASCADE.
+    await db.execute("DELETE FROM emails WHERE app_id = ?", (app_id,))
+    await db.execute("DELETE FROM api_keys WHERE app_id = ?", (app_id,))
+    await db.execute("DELETE FROM apps WHERE id = ?", (app_id,))
+    await db.commit()
+    return {"name": app["name"], "email_count": email_count}

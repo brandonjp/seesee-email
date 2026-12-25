@@ -3,6 +3,7 @@
 All settings use the SEESEE_ prefix and are parsed by pydantic-settings.
 """
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -71,6 +72,10 @@ class SeeSeeSettings(BaseSettings):
     retention_degrade_to_text_days: int = 0
     retention_degrade_to_preview_days: int = 0
 
+    # Personal data to remove from every email before it is stored: any of
+    # email, phone, ip, card, recipients (comma-separated). An app can add more.
+    redact: str = ""
+
     # Session
     secret_key: str = ""
     session_max_age_days: int = 7
@@ -94,6 +99,17 @@ class SeeSeeSettings(BaseSettings):
 
     # Logging
     log_level: str = "info"
+
+    @field_validator("redact")
+    @classmethod
+    def _known_redaction_kinds(cls, value: str) -> str:
+        """Refuse to start on a typo: ignoring it would store what should be removed."""
+        kinds = ("email", "phone", "ip", "card", "recipients")
+        wanted = [item.strip().lower() for item in value.split(",") if item.strip()]
+        unknown = [item for item in wanted if item not in kinds]
+        if unknown:
+            raise ValueError(f"unknown kind {', '.join(unknown)}; use {', '.join(kinds)}")
+        return ",".join(wanted)
 
 
 settings = SeeSeeSettings()

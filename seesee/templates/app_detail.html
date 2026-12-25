@@ -312,6 +312,10 @@ echo $response;</code></pre>
                 <dd class="mt-0.5 font-medium">{% if app.retention_degrade_to_preview_days == -1 %}Never{% elif app.retention_degrade_to_preview_days %}{{ app.retention_degrade_to_preview_days }}{% else %}<span class="text-gray-400 dark:text-gray-500">System default</span>{% endif %}</dd>
             </div>
             <div>
+                <dt class="text-gray-500 dark:text-gray-400">Personal data removed</dt>
+                <dd class="mt-0.5 font-medium">{{ (app.redact + redact_global) | unique | join(', ') or 'None' }}</dd>
+            </div>
+            <div>
                 <dt class="text-gray-500 dark:text-gray-400">Record opens and clicks</dt>
                 <dd class="mt-0.5 font-medium">{{ 'On' if app.track_engagement else 'Off' }}</dd>
             </div>
@@ -371,6 +375,20 @@ echo $response;</code></pre>
                 </div>
             </div>
             <p class="text-xs text-gray-400 dark:text-gray-500">Leave a field blank (or enter 0) to use the system default. When an override and a system default are both set, the stricter (smaller) value wins. "Never" keeps this app's bodies even when a system default is set.</p>
+
+            <fieldset class="border-t border-gray-200 dark:border-gray-700 pt-4 space-y-2">
+                <legend class="text-sm font-medium">Remove personal data before storing</legend>
+                <div class="grid gap-2 sm:grid-cols-2">
+                    {% for kind, label in (('email', 'Email addresses in the text'), ('phone', 'Phone numbers'), ('ip', 'IP addresses'), ('card', 'Card numbers'), ('recipients', 'Recipients (replaced by a code)')) %}
+                    <label class="flex items-center gap-2 text-sm">
+                        <input type="checkbox" name="redact" value="{{ kind }}" {% if kind in app.redact or kind in redact_global %}checked{% endif %} {% if kind in redact_global %}disabled{% endif %} class="h-4 w-4 accent-accent">
+                        {{ label }}{% if kind in redact_global %} <span class="text-xs text-gray-500 dark:text-gray-400">(on for all apps)</span>{% endif %}
+                    </label>
+                    {% if kind in redact_global and kind in app.redact %}<input type="hidden" name="redact" value="{{ kind }}">{% endif %}
+                    {% endfor %}
+                </div>
+                <p class="text-xs text-gray-500 dark:text-gray-400">Applies to new emails and cannot be undone for them. It finds values with a recognisable shape, not names or street addresses, so it does not make an email anonymous. The From address is kept. Data export and search for a recipient's exact address still work.</p>
+            </fieldset>
 
             <fieldset class="border-t border-gray-200 dark:border-gray-700 pt-4 space-y-2">
                 <legend class="sr-only">Opens and clicks</legend>

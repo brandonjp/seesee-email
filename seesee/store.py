@@ -6,6 +6,7 @@ import uuid
 from seesee.database import get_db
 from seesee.helpers import apply_body_storage_mode
 from seesee.models import EmailLogRequest
+from seesee.redaction import redact_email
 from seesee.timezone import utc_iso, utc_now_iso
 
 
@@ -22,6 +23,7 @@ async def insert_email(
     whole message). Returns the new email id.
     """
     db = await get_db()
+    email = await redact_email(email, app)
     email_id = str(uuid.uuid4())
     now_iso = utc_now_iso()
     body_html, body_text, body_preview, measured_size = apply_body_storage_mode(

@@ -7,10 +7,12 @@ import re
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta, tzinfo
 
+from seesee.redaction import recipient_code
 from seesee.search import normalize_fts_query
 from seesee.timezone import _parse_stored_iso, utc_iso
 
 _DATE_ONLY = re.compile(r"\d{4}-\d{2}-\d{2}")
+_ADDRESS = re.compile(r"[^\s\"@<>]+@[^\s\"@<>]+\.[^\s\"@<>]+")
 # An unescaped "+" in a query string arrives as a space: "...T10:00:00 02:00".
 _LOST_PLUS = re.compile(r"(T\d{2}:\d{2}\S*) (\d{2}:\d{2})$")
 
@@ -56,7 +58,12 @@ async def build_where(db, filters: EmailFilters, tz: tzinfo = UTC) -> tuple[str,
     conditions: list[str] = []
     params: list[str] = []
     if filters.q:
-        match = await normalize_fts_query(db, filters.q)
+        if _ADDRESS.fullmatch(filters.q.strip()):
+            # One address: its words in order, or its stand-in if recipients are redacted
+            address = filters.q.strip()
+            match = f'"{address}" OR "{await recipient_code(address)}"'
+        else:
+            match = await normalize_fts_query(db, filters.q)
         if match is None:
             # Nothing searchable: match no rows. Dropping the condition instead
             # would list, export, or delete every email.

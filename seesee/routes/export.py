@@ -14,6 +14,7 @@ from seesee import tracking
 from seesee.database import get_db
 from seesee.dependencies import require_admin
 from seesee.models import ExportEmail, ExportResponse
+from seesee.redaction import recipient_code
 
 router = APIRouter(prefix="/api/v1", tags=["export"])
 
@@ -193,19 +194,21 @@ async def export_recipient_data(
             detail="A valid recipient email address is required",
         )
 
-    # Search across to_addresses, cc_addresses, and bcc_addresses.
-    # These are stored as JSON arrays in SQLite, so we use LIKE with the
-    # email address quoted as it would appear inside a JSON array.
-    # The lower() ensures case-insensitive matching.
-    like_pattern = f'%"{recipient}"%'
-    query_sql = (
-        f"SELECT {_EXPORT_COLS} FROM emails "  # noqa: S608
-        "WHERE lower(to_addresses) LIKE ? "
-        "OR lower(cc_addresses) LIKE ? "
-        "OR lower(bcc_addresses) LIKE ? "
-        "ORDER BY logged_at ASC"
+    # The three fields hold JSON arrays: match the address as a whole entry, bare or as
+    # "Name <address>", or its stand-in if recipients were redacted. LIKE wildcards in
+    # the address are escaped; otherwise "_" would match other people's addresses.
+    stored = json.dumps(recipient)[1:-1]
+    escaped = stored.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    patterns = [f'%"{escaped}"%', f'%<{escaped}>"%', f'%"{await recipient_code(recipient)}"%']
+    fields = ("to_addresses", "cc_addresses", "bcc_addresses")
+    condition = " OR ".join(
+        f"lower({name}) LIKE ? ESCAPE '\\'" for name in fields for _ in patterns
     )
-    cursor = await db.execute(query_sql, [like_pattern, like_pattern, like_pattern])
+    cursor = await db.execute(
+        f"SELECT {_EXPORT_COLS} FROM emails WHERE {condition} "  # noqa: S608
+        "ORDER BY logged_at ASC",
+        patterns * len(fields),
+    )
     rows = await cursor.fetchall()
 
     emails = await _rows_to_export_emails(rows)

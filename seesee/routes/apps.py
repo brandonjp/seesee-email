@@ -18,6 +18,7 @@ from seesee.models import (
     KeyMetadata,
     KeyRotateResponse,
 )
+from seesee.redaction import parse_kinds
 from seesee.timezone import iso_in_days
 
 router = APIRouter(prefix="/api/v1", tags=["apps"])
@@ -118,6 +119,8 @@ async def update_app(app_id: str, request: AppUpdateRequest) -> AppResponse:
         updates["retention_degrade_to_preview_days"] = request.retention_degrade_to_preview_days
     if request.track_engagement is not None:
         updates["track_engagement"] = request.track_engagement
+    if request.redact is not None:
+        updates["redact"] = ",".join(parse_kinds(request.redact))
 
     if not updates:
         raise HTTPException(

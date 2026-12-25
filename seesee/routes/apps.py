@@ -2,7 +2,7 @@
 
 from fastapi import APIRouter, Depends, HTTPException, status
 
-from seesee import keys
+from seesee import keys, tracking
 from seesee.app_service import APP_COLUMNS, create_app_record, delete_app_record, rotate_primary_key
 from seesee.database import get_db
 from seesee.dependencies import require_scope
@@ -116,6 +116,8 @@ async def update_app(app_id: str, request: AppUpdateRequest) -> AppResponse:
         updates["retention_degrade_to_text_days"] = request.retention_degrade_to_text_days
     if "retention_degrade_to_preview_days" in request.model_fields_set:
         updates["retention_degrade_to_preview_days"] = request.retention_degrade_to_preview_days
+    if request.track_engagement is not None:
+        updates["track_engagement"] = request.track_engagement
 
     if not updates:
         raise HTTPException(
@@ -172,6 +174,19 @@ async def purge_app_emails(app_id: str) -> dict:
     await db.commit()
 
     return {"message": f"Deleted {count} emails"}
+
+
+@router.delete(
+    "/apps/{app_id}/tracking",
+    dependencies=[Depends(require_scope("apps:write"))],
+)
+async def clear_app_tracking(app_id: str) -> dict:
+    """Delete the recorded opens and clicks of an app. The emails stay."""
+    db = await get_db()
+    cursor = await db.execute("SELECT id FROM apps WHERE id = ?", (app_id,))
+    if await cursor.fetchone() is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="App not found")
+    return {"deleted": await tracking.clear_app(app_id)}
 
 
 @router.delete(

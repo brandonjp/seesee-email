@@ -7,6 +7,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from fastapi.responses import HTMLResponse
 
+from seesee import tracking
 from seesee.database import get_db
 from seesee.dependencies import require_admin, require_admin_or_app, require_admin_or_session
 from seesee.filters import EmailFilters, build_where
@@ -59,8 +60,8 @@ def _row_to_summary(row: dict) -> EmailSummary:
     )
 
 
-def _row_to_detail(row: dict) -> EmailDetail:
-    """Convert a database row to an EmailDetail."""
+async def _row_to_detail(row: dict) -> EmailDetail:
+    """Convert a database row to an EmailDetail, with its tracking record if any."""
     return EmailDetail(
         id=row["id"],
         app_id=row["app_id"],
@@ -84,6 +85,7 @@ def _row_to_detail(row: dict) -> EmailDetail:
         bcc_addresses=_parse_json_or_none(row["bcc_addresses"]),
         reply_to=row["reply_to"],
         tags=_parse_json_or_none(row["tags"]),
+        tracking=(await tracking.load([row["id"]])).get(row["id"]),
     )
 
 
@@ -237,7 +239,7 @@ async def get_email(email_id: str) -> EmailDetail:
     if row is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Email not found")
 
-    return _row_to_detail(dict(row))
+    return await _row_to_detail(dict(row))
 
 
 @router.get(
@@ -325,7 +327,7 @@ async def update_email_status(email_id: str, request: StatusUpdateRequest) -> Em
         (email_id,),
     )
     row = await cursor.fetchone()
-    return _row_to_detail(dict(row))
+    return await _row_to_detail(dict(row))
 
 
 @router.delete(

@@ -14,7 +14,7 @@ from fastapi.templating import Jinja2Templates
 from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 from starlette.responses import Response
 
-from seesee import keys
+from seesee import keys, tracking
 from seesee.app_service import APP_COLUMNS, create_app_record, delete_app_record, rotate_primary_key
 from seesee.auth import (
     SESSION_COOKIE_NAME,
@@ -517,6 +517,7 @@ async def email_detail(
             "user": user,
             "current_page": "emails",
             "email": email,
+            "tracking": (await tracking.load([email_id])).get(email_id),
         },
     )
 
@@ -694,6 +695,10 @@ async def app_detail(
                 "degrade_to_preview_days": settings.retention_degrade_to_preview_days,
             },
             "app_keys": await keys.list_keys(app_id),
+            "has_tracking": await tracking.app_has_records(app_id),
+            "tracking_ready": bool(
+                settings.webhook_secret_resend or settings.webhook_secret_sendgrid
+            ),
             "flash": flash or {},
         },
     )
@@ -804,6 +809,7 @@ async def update_app_settings_ui(
     retention_degrade_to_preview_days: str = Form(""),
     retention_degrade_to_text_never: bool = Form(False),
     retention_degrade_to_preview_never: bool = Form(False),
+    track_engagement: bool = Form(False),
 ) -> RedirectResponse:
     """Update an app's storage mode and retention overrides via the web UI."""
     db = await get_db()
@@ -848,19 +854,31 @@ async def update_app_settings_ui(
     await db.execute(
         "UPDATE apps SET body_storage_mode = ?, retention_max_count = ?, "
         "retention_max_age_days = ?, retention_degrade_to_text_days = ?, "
-        "retention_degrade_to_preview_days = ? WHERE id = ?",
+        "retention_degrade_to_preview_days = ?, track_engagement = ? WHERE id = ?",
         (
             body_storage_mode,
             retention["retention_max_count"],
             retention["retention_max_age_days"],
             retention["retention_degrade_to_text_days"],
             retention["retention_degrade_to_preview_days"],
+            track_engagement,
             app_id,
         ),
     )
     await db.commit()
 
     return RedirectResponse(url=f"/apps/{app_id}", status_code=303)
+
+
+@router.post("/apps/{app_id}/tracking/clear")
+async def clear_app_tracking_ui(
+    app_id: str,
+    user: str = Depends(require_session),
+    _csrf: None = Depends(require_csrf),
+) -> RedirectResponse:
+    """Delete the recorded opens and clicks of an app. The emails stay."""
+    await tracking.clear_app(app_id)
+    return RedirectResponse(url=f"/apps/{app_id}?tracking_cleared=1", status_code=303)
 
 
 @router.post("/apps/{app_id}/purge")

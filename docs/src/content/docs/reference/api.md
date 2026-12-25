@@ -93,6 +93,7 @@ curl -X POST http://localhost:8080/api/v1/apps \
 | `retention_max_age_days` | int | no | — | Per-app max age in days (overrides global) |
 | `retention_degrade_to_text_days` | int | no | — | Strip HTML after N days, -1 = never for this app, 0 or null = global setting |
 | `retention_degrade_to_preview_days` | int | no | — | Strip text after N days, -1 = never for this app, 0 or null = global setting |
+| `track_engagement` | bool | no | `false` | Record opens and clicks the provider reports ([what is stored](/about/privacy/#open-and-click-records)) |
 
 **Response (201):**
 
@@ -167,6 +168,7 @@ curl -X PATCH http://localhost:8080/api/v1/apps/1 \
 | `retention_max_age_days` | int | Per-app max age in days |
 | `retention_degrade_to_text_days` | int | Strip HTML after N days (-1 = never, 0 or null = global setting) |
 | `retention_degrade_to_preview_days` | int | Strip text after N days (-1 = never, 0 or null = global setting) |
+| `track_engagement` | bool | Record opens and clicks the provider reports |
 
 ### Rotate API key
 
@@ -519,6 +521,10 @@ curl http://localhost:8080/api/v1/stats \
 ## Webhooks
 
 Webhook endpoints receive delivery status callbacks from email providers and automatically update the matching email's status in SeeSee. No admin auth is required — these endpoints authenticate via provider-specific signature/token verification.
+
+Open and click events (`email.opened`, `email.clicked`, `open`, `click`) are ignored unless the
+app has `track_engagement` on and the webhook secret is set. What is stored is listed under
+[Open and click records](/about/privacy/#open-and-click-records). They never change an email's status.
 
 ### Receive webhook
 

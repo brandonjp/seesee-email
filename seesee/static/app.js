@@ -301,6 +301,9 @@ document.addEventListener('alpine:init', function() {
 // and fire toasts via inline <script> tags in templates instead.
 document.addEventListener('DOMContentLoaded', function() {
     const params = new URLSearchParams(window.location.search);
+    if (params.has('tracking_cleared')) {
+        showToast('Open and click records deleted');
+    }
     if (params.has('purged')) {
         showToast('All emails purged');
     }

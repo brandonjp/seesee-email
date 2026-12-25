@@ -311,6 +311,10 @@ echo $response;</code></pre>
                 <dt class="text-gray-500 dark:text-gray-400">Reduce to preview after (days)</dt>
                 <dd class="mt-0.5 font-medium">{% if app.retention_degrade_to_preview_days == -1 %}Never{% elif app.retention_degrade_to_preview_days %}{{ app.retention_degrade_to_preview_days }}{% else %}<span class="text-gray-400 dark:text-gray-500">System default</span>{% endif %}</dd>
             </div>
+            <div>
+                <dt class="text-gray-500 dark:text-gray-400">Record opens and clicks</dt>
+                <dd class="mt-0.5 font-medium">{{ 'On' if app.track_engagement else 'Off' }}</dd>
+            </div>
         </dl>
 
         <!-- Edit mode -->
@@ -367,6 +371,18 @@ echo $response;</code></pre>
                 </div>
             </div>
             <p class="text-xs text-gray-400 dark:text-gray-500">Leave a field blank (or enter 0) to use the system default. When an override and a system default are both set, the stricter (smaller) value wins. "Never" keeps this app's bodies even when a system default is set.</p>
+
+            <fieldset class="border-t border-gray-200 dark:border-gray-700 pt-4 space-y-2">
+                <legend class="sr-only">Opens and clicks</legend>
+                <label class="flex items-start gap-2 text-sm font-medium">
+                    <input type="checkbox" name="track_engagement" value="1" {% if app.track_engagement %}checked{% endif %} class="mt-0.5 h-4 w-4 accent-accent">
+                    Record opens and clicks reported by the email provider
+                </label>
+                <p class="text-xs text-gray-500 dark:text-gray-400">Off unless you tick it. SeeSee never changes an email, adds a pixel, or redirects a link; it only reads the open and click events in your Resend or SendGrid webhook. It stores the counts, the first and last time, and the clicked links without query strings or tokens. It does not store IP addresses, devices, or locations. Tell your recipients if the law where they live requires it.</p>
+                {% if not tracking_ready %}
+                <p class="text-xs text-red-600 dark:text-red-400">Nothing will be recorded yet: set <code>SEESEE_WEBHOOK_SECRET_RESEND</code> or <code>SEESEE_WEBHOOK_SECRET_SENDGRID</code> first. Unverified webhooks are never used for this.</p>
+                {% endif %}
+            </fieldset>
 
             <div class="flex gap-3 justify-end">
                 <button type="button" @click="editingSettings = false"
@@ -495,6 +511,12 @@ echo $response;</code></pre>
                 </button>
                 <p class="mt-1 text-xs text-gray-400 dark:text-gray-500">Prefer minting a second key above, deploying it, then revoking the old one — zero-downtime rotation.</p>
             </div>
+            {% if has_tracking %}
+            <form action="/apps/{{ app.id }}/tracking/clear" method="post">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token_for(request) }}">
+                <button type="submit" class="inline-flex items-center gap-2 rounded-lg border border-red-300 dark:border-red-700 px-4 py-2 text-sm font-medium text-red-600 dark:text-red-400 hover:bg-red-50 active:bg-red-100 dark:hover:bg-red-900/20 dark:active:bg-red-900/30 transition-colors">Delete open and click records</button>
+            </form>
+            {% endif %}
             <button @click="confirmPurge = true"
                     class="inline-flex items-center gap-2 rounded-lg border border-red-300 dark:border-red-700 px-4 py-2 text-sm font-medium text-red-600 dark:text-red-400 hover:bg-red-50 active:bg-red-100 dark:hover:bg-red-900/20 dark:active:bg-red-900/30 transition-colors">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>

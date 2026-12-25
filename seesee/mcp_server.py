@@ -15,7 +15,7 @@ from mcp.server.fastmcp import FastMCP
 from mcp.types import Tool
 from starlette.responses import JSONResponse
 
-from seesee import keys
+from seesee import keys, tracking
 from seesee.app_service import APP_COLUMNS, create_app_record
 from seesee.config import settings
 from seesee.database import get_db
@@ -142,7 +142,9 @@ async def get_email(email_id: str) -> str:
     row = await cursor.fetchone()
     if row is None:
         raise ValueError(f"No email with id {email_id!r}")
-    return json.dumps(dict(row), default=str)
+    record = (await tracking.load([email_id])).get(email_id)
+    result = {**dict(row), "tracking": record.model_dump() if record else None}
+    return json.dumps(result, default=str)
 
 
 async def list_recent_failures(limit: int = 20) -> str:

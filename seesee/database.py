@@ -17,7 +17,7 @@ logger = logging.getLogger("seesee")
 _db: aiosqlite.Connection | None = None
 _startup_time: float = 0.0
 
-SCHEMA_VERSION = 4
+SCHEMA_VERSION = 5
 
 SCHEMA_SQL = """
 CREATE TABLE IF NOT EXISTS metadata (
@@ -39,7 +39,8 @@ CREATE TABLE IF NOT EXISTS apps (
     retention_degrade_to_text_days INTEGER,
     retention_degrade_to_preview_days INTEGER,
     created_at DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%S', 'now')),
-    last_activity_at DATETIME
+    last_activity_at DATETIME,
+    track_engagement INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE INDEX IF NOT EXISTS idx_apps_key_prefix ON apps(key_prefix);
@@ -102,6 +103,18 @@ CREATE TRIGGER IF NOT EXISTS emails_au AFTER UPDATE ON emails BEGIN
     INSERT INTO emails_fts(rowid, subject, body_text, body_preview, to_addresses, from_address, error_message)
     VALUES (NEW.rowid, NEW.subject, NEW.body_text, NEW.body_preview, NEW.to_addresses, NEW.from_address, NEW.error_message);
 END;
+
+CREATE TABLE IF NOT EXISTS email_tracking (
+    email_id             TEXT PRIMARY KEY REFERENCES emails(id) ON DELETE CASCADE,
+    open_count           INTEGER NOT NULL DEFAULT 0,
+    automatic_open_count INTEGER NOT NULL DEFAULT 0,
+    first_opened_at      DATETIME,
+    last_opened_at       DATETIME,
+    click_count          INTEGER NOT NULL DEFAULT 0,
+    first_clicked_at     DATETIME,
+    last_clicked_at      DATETIME,
+    clicked_links        TEXT NOT NULL DEFAULT '[]'
+);
 
 CREATE TABLE IF NOT EXISTS api_keys (
     id           TEXT PRIMARY KEY,
@@ -188,6 +201,17 @@ async def init_db() -> None:
     logger.info("--- End Persistence Diagnostics ---")
 
 
+async def _add_columns(table: str, columns: dict[str, str]) -> None:
+    """Add the columns a table does not have yet. Names and types are literals."""
+    assert _db is not None
+    cursor = await _db.execute(f"PRAGMA table_info({table})")
+    existing = {row[1] for row in await cursor.fetchall()}
+    for name, definition in columns.items():
+        if name not in existing:
+            await _db.execute(f"ALTER TABLE {table} ADD COLUMN {name} {definition}")
+    await _db.commit()
+
+
 async def _run_migrations() -> None:
     """Run schema migrations based on current version."""
     assert _db is not None
@@ -235,6 +259,12 @@ async def _run_migrations() -> None:
         current_version = 4
         await _db.commit()
         logger.info("Database migrated to schema version 4")
+
+    if current_version < 5:
+        # From here on, only additions: an older SeeSee still runs on the newer
+        # database, so going back to the previous image needs no restore.
+        await _add_columns("apps", {"track_engagement": "INTEGER NOT NULL DEFAULT 0"})
+        logger.info("Database migrated to schema version 5")
 
     await _db.execute(
         "UPDATE metadata SET value = ? WHERE key = 'schema_version'",

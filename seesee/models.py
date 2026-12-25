@@ -164,6 +164,13 @@ class AppCreateRequest(BaseModel):
     retention_degrade_to_preview_days: int | None = Field(None, ge=-1, description=_DEGRADE_HELP)
     track_engagement: bool = False
     redact: list[RedactKind] = []
+    quiet_alert_hours: int | None = Field(
+        None,
+        ge=0,
+        le=8760,
+        description="Alert after this many hours without email; 0 or null = off",
+    )
+    check_unsubscribe: bool = False
 
 
 class AppUpdateRequest(BaseModel):
@@ -177,6 +184,13 @@ class AppUpdateRequest(BaseModel):
     retention_degrade_to_preview_days: int | None = Field(None, ge=-1, description=_DEGRADE_HELP)
     track_engagement: bool | None = None
     redact: list[RedactKind] | None = None
+    quiet_alert_hours: int | None = Field(
+        None,
+        ge=0,
+        le=8760,
+        description="Alert after this many hours without email; 0 or null = off",
+    )
+    check_unsubscribe: bool | None = None
 
 
 class AppResponse(BaseModel):
@@ -195,6 +209,8 @@ class AppResponse(BaseModel):
     redact: Annotated[
         list[str], BeforeValidator(lambda v: v.split(",") if isinstance(v, str) and v else v or [])
     ] = []
+    quiet_alert_hours: int | None = None
+    check_unsubscribe: bool = False
     created_at: datetime
     last_activity_at: datetime | None = None
 

@@ -31,6 +31,7 @@ dependencies = [
     # would silently match nothing. See CHANGELOG 0.21.0-dev.
     "uvicorn[standard]>=0.31.0",
     "aiosmtpd>=1.4.6",
+    "dnspython>=2.6.1",
     "aiosqlite>=0.20.0",
     "pydantic>=2.9.0",
     "pydantic-settings>=2.5.0",

@@ -14,7 +14,7 @@ from fastapi.templating import Jinja2Templates
 from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 from starlette.responses import Response
 
-from seesee import keys, tracking
+from seesee import dns_check, insights, keys, tracking
 from seesee.app_service import APP_COLUMNS, create_app_record, delete_app_record, rotate_primary_key
 from seesee.auth import (
     SESSION_COOKIE_NAME,
@@ -315,6 +315,8 @@ async def dashboard(request: Request, user: str = Depends(require_session)) -> H
             "by_status": by_status,
             "by_app": by_app,
             "daily_volume": daily_volume,
+            "insights": await insights.find(),
+            "insight_days": insights.WINDOW_DAYS,
             "base_url": settings.base_url,
         },
     )
@@ -701,7 +703,9 @@ async def app_detail(
                 "degrade_to_text_days": settings.retention_degrade_to_text_days,
                 "degrade_to_preview_days": settings.retention_degrade_to_preview_days,
             },
-            "app_keys": await keys.list_keys(app_id),
+            "app_keys": (app_keys := await keys.list_keys(app_id)),
+            "last_key_use": max((k["last_used_at"] or "" for k in app_keys), default=""),
+            "alerts_ready": bool(settings.alert_webhook_url),
             "redact_global": parse_kinds(settings.redact),
             "has_tracking": await tracking.app_has_records(app_id),
             "tracking_ready": bool(
@@ -715,6 +719,65 @@ async def app_detail(
             FLASH_COOKIE_NAME, httponly=True, samesite="lax", secure=cookies_are_secure(request)
         )
     return response
+
+
+async def _domain_page(
+    request: Request, app_id: str, domain: str = "", selector: str = "", *, run: bool = False
+) -> HTMLResponse:
+    """Render the sending-domain check. DNS is asked only when `run` is set."""
+    db = await get_db()
+    cursor = await db.execute("SELECT id, name FROM apps WHERE id = ?", (app_id,))
+    app = await cursor.fetchone()
+    if app is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="App not found")
+    cursor = await db.execute(
+        "SELECT from_address FROM emails WHERE app_id = ? "
+        "GROUP BY from_address ORDER BY MAX(logged_at) DESC LIMIT 100",
+        (app_id,),
+    )
+    senders = [dns_check.domain_of(row["from_address"]) for row in await cursor.fetchall()]
+    domains = list(dict.fromkeys(name for name in senders if name))
+    results = None
+    if run:
+        if domain not in domains or (selector and not dns_check.valid_selector(selector)):
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="Choose a domain this app sends from, and a valid DKIM selector",
+            )
+        results = await dns_check.check(domain, selector)
+    return _get_templates().TemplateResponse(
+        request,
+        "app_domain.html",
+        {
+            "current_page": "apps",
+            "app": app,
+            "domains": domains,
+            "domain": domain,
+            "selector": selector,
+            "results": results,
+        },
+    )
+
+
+@router.get("/apps/{app_id}/domain", response_class=HTMLResponse)
+async def app_domain_page(
+    request: Request, app_id: str, user: str = Depends(require_session)
+) -> HTMLResponse:
+    """Sending-domain check: choose a domain. Makes no DNS request."""
+    return await _domain_page(request, app_id)
+
+
+@router.post("/apps/{app_id}/domain", response_class=HTMLResponse)
+async def app_domain_check(
+    request: Request,
+    app_id: str,
+    user: str = Depends(require_session),
+    _csrf: None = Depends(require_csrf),
+    domain: str = Form(...),
+    selector: str = Form(""),
+) -> HTMLResponse:
+    """Look up SPF, DKIM, DMARC, and MX for a domain the app has sent from."""
+    return await _domain_page(request, app_id, domain, selector.strip(), run=True)
 
 
 def _parse_expiry(expires: str) -> str | None:
@@ -819,6 +882,8 @@ async def update_app_settings_ui(
     retention_degrade_to_preview_never: bool = Form(False),
     track_engagement: bool = Form(False),
     redact: list[str] = Form([]),  # noqa: B008
+    quiet_alert_hours: str = Form(""),
+    check_unsubscribe: bool = Form(False),
 ) -> RedirectResponse:
     """Update an app's storage mode and retention overrides via the web UI."""
     db = await get_db()
@@ -845,6 +910,7 @@ async def update_app_settings_ui(
         ("retention_max_age_days", retention_max_age_days),
         ("retention_degrade_to_text_days", retention_degrade_to_text_days),
         ("retention_degrade_to_preview_days", retention_degrade_to_preview_days),
+        ("quiet_alert_hours", quiet_alert_hours),
     ):
         stripped = raw.strip()
         if stripped == "":
@@ -869,7 +935,7 @@ async def update_app_settings_ui(
         "UPDATE apps SET body_storage_mode = ?, retention_max_count = ?, "
         "retention_max_age_days = ?, retention_degrade_to_text_days = ?, "
         "retention_degrade_to_preview_days = ?, track_engagement = ?, "
-        "redact = ? WHERE id = ?",
+        "redact = ?, quiet_alert_hours = ?, check_unsubscribe = ? WHERE id = ?",
         (
             body_storage_mode,
             retention["retention_max_count"],
@@ -878,6 +944,8 @@ async def update_app_settings_ui(
             retention["retention_degrade_to_preview_days"],
             track_engagement,
             redact_csv,
+            retention["quiet_alert_hours"],
+            check_unsubscribe,
             app_id,
         ),
     )

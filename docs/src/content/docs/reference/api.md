@@ -94,6 +94,8 @@ curl -X POST http://localhost:8080/api/v1/apps \
 | `retention_degrade_to_text_days` | int | no | — | Strip HTML after N days, -1 = never for this app, 0 or null = global setting |
 | `retention_degrade_to_preview_days` | int | no | — | Strip text after N days, -1 = never for this app, 0 or null = global setting |
 | `redact` | string[] | no | `[]` | Personal data to remove before storage: `email`, `phone`, `ip`, `card`, `recipients`. Adds to `SEESEE_REDACT` |
+| `quiet_alert_hours` | int | no | — | Alert when the app logs nothing for this many hours. 0 or null = off |
+| `check_unsubscribe` | bool | no | `false` | Point out email without an unsubscribe link in the insights |
 | `track_engagement` | bool | no | `false` | Record opens and clicks the provider reports ([what is stored](/about/privacy/#open-and-click-records)) |
 
 **Response (201):**
@@ -170,6 +172,8 @@ curl -X PATCH http://localhost:8080/api/v1/apps/1 \
 | `retention_degrade_to_text_days` | int | Strip HTML after N days (-1 = never, 0 or null = global setting) |
 | `retention_degrade_to_preview_days` | int | Strip text after N days (-1 = never, 0 or null = global setting) |
 | `redact` | string[] | Personal data to remove from new email before storage |
+| `quiet_alert_hours` | int | Alert when the app logs nothing for this many hours (0 or null = off) |
+| `check_unsubscribe` | bool | Point out email without an unsubscribe link |
 | `track_engagement` | bool | Record opens and clicks the provider reports |
 
 ### Rotate API key
@@ -519,6 +523,23 @@ curl http://localhost:8080/api/v1/stats \
 ```
 
 ---
+
+### Insights
+
+#### `GET /api/v1/insights`
+
+What the dashboard lists under **Needs attention**, from the last 7 days. Requires admin auth.
+
+| `kind` | Meaning |
+|--------|---------|
+| `failing` | At least 3 emails, and 5% of the app's email, failed, bounced, were dropped, or drew a complaint |
+| `quiet` | Nothing logged for longer than `quiet_alert_hours`; without a limit, nothing for 7 days after 10 or more emails in 30 days |
+| `never_sent` | Registered more than a day ago and never logged an email |
+| `duplicate` | Same app, recipient, and subject within 10 minutes |
+| `no_unsubscribe` | No unsubscribe link, only for apps with `check_unsubscribe` |
+| `no_text` | An HTML body without a plain-text body |
+
+Each entry has `kind`, `app_id`, `app_name`, `text`, `count`, and `url`.
 
 ## Webhooks
 

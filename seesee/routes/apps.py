@@ -119,6 +119,10 @@ async def update_app(app_id: str, request: AppUpdateRequest) -> AppResponse:
         updates["retention_degrade_to_preview_days"] = request.retention_degrade_to_preview_days
     if request.track_engagement is not None:
         updates["track_engagement"] = request.track_engagement
+    if "quiet_alert_hours" in request.model_fields_set:
+        updates["quiet_alert_hours"] = request.quiet_alert_hours or None
+    if request.check_unsubscribe is not None:
+        updates["check_unsubscribe"] = request.check_unsubscribe
     if request.redact is not None:
         updates["redact"] = ",".join(parse_kinds(request.redact))
 

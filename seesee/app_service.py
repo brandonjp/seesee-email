@@ -17,7 +17,7 @@ from seesee.timezone import utc_now, utc_now_iso
 APP_COLUMNS = (
     "id, name, slug, body_storage_mode, retention_max_count, retention_max_age_days, "
     "retention_degrade_to_text_days, retention_degrade_to_preview_days, track_engagement, "
-    "redact, created_at, last_activity_at"
+    "redact, quiet_alert_hours, check_unsubscribe, created_at, last_activity_at"
 )
 
 
@@ -31,6 +31,8 @@ async def create_app_record(
     retention_degrade_to_preview_days=None,
     track_engagement=False,
     redact=None,
+    quiet_alert_hours=None,
+    check_unsubscribe=False,
     created_by="admin",
 ) -> dict:
     """Register a new application. Returns API key and SMTP credentials (shown once)."""
@@ -68,8 +70,9 @@ async def create_app_record(
         """INSERT INTO apps (id, name, slug, api_key, key_prefix, smtp_username, smtp_password,
                              body_storage_mode, retention_max_count, retention_max_age_days,
                              retention_degrade_to_text_days, retention_degrade_to_preview_days,
-                             track_engagement, redact, created_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                             track_engagement, redact, quiet_alert_hours,
+                             check_unsubscribe, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
         (
             app_id,
             name,
@@ -85,6 +88,8 @@ async def create_app_record(
             retention_degrade_to_preview_days,
             bool(track_engagement),
             redact_csv,
+            quiet_alert_hours or None,
+            bool(check_unsubscribe),
             now_iso,
         ),
     )
@@ -117,6 +122,8 @@ async def create_app_record(
         "retention_degrade_to_preview_days": retention_degrade_to_preview_days,
         "track_engagement": bool(track_engagement),
         "redact": redact_csv,
+        "quiet_alert_hours": quiet_alert_hours or None,
+        "check_unsubscribe": bool(check_unsubscribe),
         "created_at": now,
         "last_activity_at": None,
         "api_key": api_key,

@@ -16,6 +16,7 @@ import asyncio
 import contextlib
 import logging
 
+from seesee.alerts import check_quiet_apps
 from seesee.config import settings
 from seesee.database import get_db
 from seesee.helpers import strip_html_tags
@@ -399,6 +400,10 @@ async def _scheduler_loop() -> None:
             raise
         except Exception:
             logger.exception("Retention cleanup failed")
+        try:
+            await check_quiet_apps()
+        except Exception:
+            logger.exception("Quiet-app check failed")
 
 
 async def start_retention_scheduler() -> None:

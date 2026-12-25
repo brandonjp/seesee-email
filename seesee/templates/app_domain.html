@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Sending domain, {{ app.name }} — SeeSee{% endblock %}
+{% block content %}
+{% set field = 'block w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 px-3 py-2 text-sm focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent' %}
+<div class="space-y-4 max-w-3xl">
+    <a href="/apps/{{ app.id }}" class="inline-flex items-center gap-1 text-sm text-gray-500 dark:text-gray-400 hover:text-gray-900 active:text-gray-900 dark:hover:text-white dark:active:text-white transition-colors">&larr; Back to {{ app.name }}</a>
+
+    <div class="rounded-xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-5 space-y-4">
+        <div>
+            <h1 class="text-xl font-bold">Check sending domain</h1>
+            <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Looks up the DNS records that help email from this app arrive. SeeSee itself needs none of them, and it asks your DNS server only when you press the button.</p>
+        </div>
+        {% if domains %}
+        <form method="post" class="grid gap-3 sm:grid-cols-2">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token_for(request) }}">
+            <div>
+                <label for="domain" class="block text-sm font-medium mb-1">Domain in the From address</label>
+                <select id="domain" name="domain" class="{{ field }}">
+                    {% for name in domains %}<option {% if name == domain %}selected{% endif %}>{{ name }}</option>{% endfor %}
+                </select>
+            </div>
+            <div>
+                <label for="selector" class="block text-sm font-medium mb-1">DKIM selector (optional)</label>
+                <input id="selector" name="selector" value="{{ selector }}" maxlength="63" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="for example resend" class="{{ field }}">
+            </div>
+            <div class="sm:col-span-2">
+                <button type="submit" class="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-contrast hover:bg-accent/90 active:bg-accent/80 transition-colors">Look up DNS records</button>
+            </div>
+        </form>
+        {% else %}
+        <p class="text-sm">This app has no stored email with a usable From address yet. Log an email first.</p>
+        {% endif %}
+    </div>
+
+    {% if results %}
+    <section class="rounded-xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 divide-y divide-gray-200 dark:divide-gray-700" aria-label="Results for {{ domain }}">
+        {% for row in results %}
+        <div class="p-5 text-sm">
+            <h2 class="font-semibold">{{ row.name }}
+                <span class="ml-1 inline-flex rounded-full px-2 py-0.5 text-xs font-medium {{ {'ok': 'bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-400', 'problem': 'bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-400'}.get(row.state, 'bg-gray-100 dark:bg-gray-700') }}">{{ {'ok': 'OK', 'problem': 'Needs work', 'note': 'Note', 'unknown': 'Not known'}[row.state] }}</span>
+            </h2>
+            <p class="mt-1 text-gray-600 dark:text-gray-400">{{ row.text }}</p>
+            {% for record in row.records %}
+            <pre class="mt-2 text-xs bg-gray-50 dark:bg-gray-900 rounded p-2 whitespace-pre-wrap break-all">{{ record }}</pre>
+            {% endfor %}
+        </div>
+        {% endfor %}
+    </section>
+    <p class="text-xs text-gray-500 dark:text-gray-400">A record being there does not prove it is right for your email service. Compare it with what the service asks for.</p>
+    {% endif %}
+</div>
+{% endblock %}

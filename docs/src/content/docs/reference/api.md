@@ -91,8 +91,8 @@ curl -X POST http://localhost:8080/api/v1/apps \
 | `body_storage_mode` | string | no | `full` | How to store email bodies: `full`, `text_only`, or `preview` |
 | `retention_max_count` | int | no | — | Per-app email count limit (overrides global) |
 | `retention_max_age_days` | int | no | — | Per-app max age in days (overrides global) |
-| `retention_degrade_to_text_days` | int | no | — | Strip HTML after N days, 0 = never (overrides global) |
-| `retention_degrade_to_preview_days` | int | no | — | Strip text after N days, 0 = never (overrides global) |
+| `retention_degrade_to_text_days` | int | no | — | Strip HTML after N days, -1 = never for this app, 0 or null = global setting |
+| `retention_degrade_to_preview_days` | int | no | — | Strip text after N days, -1 = never for this app, 0 or null = global setting |
 
 **Response (201):**
 
@@ -165,8 +165,8 @@ curl -X PATCH http://localhost:8080/api/v1/apps/1 \
 | `body_storage_mode` | string | `full`, `text_only`, or `preview` |
 | `retention_max_count` | int | Per-app email count limit |
 | `retention_max_age_days` | int | Per-app max age in days |
-| `retention_degrade_to_text_days` | int | Strip HTML after N days (0 = never) |
-| `retention_degrade_to_preview_days` | int | Strip text after N days (0 = never) |
+| `retention_degrade_to_text_days` | int | Strip HTML after N days (-1 = never, 0 or null = global setting) |
+| `retention_degrade_to_preview_days` | int | Strip text after N days (-1 = never, 0 or null = global setting) |
 
 ### Rotate API key
 

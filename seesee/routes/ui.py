@@ -26,7 +26,7 @@ from seesee.database import get_db
 from seesee.dependencies import require_session
 from seesee.filters import EmailFilters, build_where
 from seesee.helpers import VALID_BODY_STORAGE_MODES
-from seesee.retention import run_cleanup
+from seesee.retention import DEGRADE_NEVER, run_cleanup
 from seesee.routes.export import stream_search_export
 from seesee.timezone import (
     display_day_start_utc,
@@ -707,6 +707,17 @@ async def app_detail(
     return response
 
 
+def _parse_expiry(expires: str) -> str | None:
+    """Read the expiry <select>: "never", or a number of days."""
+    if expires == "never":
+        return None
+    if not expires.isascii() or not expires.isdigit() or not 1 <= int(expires[:6]) <= 3650:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Invalid expiry"
+        )
+    return iso_in_days(int(expires))
+
+
 @router.post("/apps/{app_id}/keys")
 async def create_app_key_ui(
     app_id: str,
@@ -715,6 +726,7 @@ async def create_app_key_ui(
     _csrf: None = Depends(require_csrf),
     label: str = Form(...),
     scopes: list[str] = Form([]),  # noqa: B008
+    expires: str = Form("never"),
 ) -> RedirectResponse:
     """Mint an additional key for an app. Plaintext flashed once."""
     db = await get_db()
@@ -723,13 +735,14 @@ async def create_app_key_ui(
         # Without this the FK constraint raises IntegrityError and the request
         # 500s (the REST route returns 404 here).
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="App not found")
+    expires_at = _parse_expiry(expires)
     response = RedirectResponse(url=f"/apps/{app_id}", status_code=303)
     try:
         _key_id, plaintext = await keys.create_key(
             label=label,
             app_id=app_id,
             scopes=scopes,
-            expires_at=None,
+            expires_at=expires_at,
             created_by="admin",
         )
     except ValueError as exc:
@@ -792,6 +805,8 @@ async def update_app_settings_ui(
     retention_max_age_days: str = Form(""),
     retention_degrade_to_text_days: str = Form(""),
     retention_degrade_to_preview_days: str = Form(""),
+    retention_degrade_to_text_never: bool = Form(False),
+    retention_degrade_to_preview_never: bool = Form(False),
 ) -> RedirectResponse:
     """Update an app's storage mode and retention overrides via the web UI."""
     db = await get_db()
@@ -828,6 +843,10 @@ async def update_app_settings_ui(
         # _effective_degrade_days ignore values <= 0), so store NULL to keep
         # the read view honest ("System default" instead of a literal 0).
         retention[field] = parsed if parsed > 0 else None
+    if retention_degrade_to_text_never:
+        retention["retention_degrade_to_text_days"] = DEGRADE_NEVER
+    if retention_degrade_to_preview_never:
+        retention["retention_degrade_to_preview_days"] = DEGRADE_NEVER
 
     await db.execute(
         "UPDATE apps SET body_storage_mode = ?, retention_max_count = ?, "
@@ -1004,15 +1023,7 @@ async def create_mgmt_key_ui(
     expires: str = Form("90"),
 ) -> RedirectResponse:
     """Mint a management key from the Settings page. Plaintext flashed once."""
-    if expires == "never":
-        expires_at = None
-    else:
-        try:
-            expires_at = iso_in_days(int(expires))
-        except ValueError as exc:
-            raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Invalid expiry"
-            ) from exc
+    expires_at = _parse_expiry(expires)
     response = RedirectResponse(url="/settings", status_code=303)
     try:
         _key_id, plaintext = await keys.create_key(

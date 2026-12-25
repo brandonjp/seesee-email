@@ -541,6 +541,23 @@ What the dashboard lists under **Needs attention**, from the last 7 days. Requir
 
 Each entry has `kind`, `app_id`, `app_name`, `text`, `count`, and `url`.
 
+### Metrics
+
+#### `GET /metrics`
+
+Metrics in the Prometheus text format: `seesee_emails{app,status}`, `seesee_last_email_timestamp_seconds{app}`, `seesee_apps`, `seesee_database_size_bytes`, and `seesee_info{version}`. No addresses, subjects, or other email content. All are gauges, because retention deletes old email.
+
+Requires a management key with the `apps:read` scope, or admin auth:
+
+```yaml
+scrape_configs:
+  - job_name: seesee
+    authorization:
+      credentials_file: /etc/prometheus/seesee.key
+    static_configs:
+      - targets: ["seesee:8080"]
+```
+
 ## Webhooks
 
 Webhook endpoints receive delivery status callbacks from email providers and automatically update the matching email's status in SeeSee. No admin auth is required — these endpoints authenticate via provider-specific signature/token verification.

@@ -27,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 > behaviour and a raised dependency floor.
 
 ### Added
+- **Prometheus metrics** at `GET /metrics`: stored email by app and status, when each app last logged one, and the database size. Needs a management key with `apps:read`, or admin auth (v0.23.0-dev)
 - **Is this app set up?** The app page shows whether email arrives and whether a key was used. **Check sending domain** looks up SPF, DKIM, DMARC, and MX when you press the button, and never by itself. New dependency: `dnspython` (v0.23.0-dev)
 - **Quiet-app alerts.** Give an app a limit in hours; when it logs nothing for that long, the dashboard says so and SeeSee posts to `SEESEE_ALERT_WEBHOOK_URL` if set. No limit, no alert (v0.23.0-dev)
 - **Needs attention, on the dashboard.** Lists unusual failure rates, apps that went silent or never sent, possible duplicates, and HTML without a plain-text version. The unsubscribe check is off unless you mark an app as sending newsletters. Also at `GET /api/v1/insights` (v0.23.0-dev)

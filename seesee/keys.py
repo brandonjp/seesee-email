@@ -108,13 +108,20 @@ def _debounce_cutoff(now_iso: str) -> str:
     return (now - timedelta(seconds=_LAST_USED_DEBOUNCE_SECONDS)).strftime("%Y-%m-%dT%H:%M:%S")
 
 
-async def _record_use(key_id: str, now_iso: str) -> None:
-    """Guarded single-statement debounce: at most one write per key per 60s."""
+async def _record_use(row, now_iso: str) -> None:
+    """Record that a key was used, at most once per key per 60 seconds.
+
+    Checked against the row already in hand first, so an ordinary request takes no
+    write transaction. The WHERE clause still guards against a concurrent writer.
+    """
+    cutoff = _debounce_cutoff(now_iso)
+    if row["last_used_at"] is not None and row["last_used_at"] >= cutoff:
+        return
     db = await get_db()
     await db.execute(
         "UPDATE api_keys SET last_used_at = ? "
         "WHERE id = ? AND (last_used_at IS NULL OR last_used_at < ?)",
-        (now_iso, key_id, _debounce_cutoff(now_iso)),
+        (now_iso, row["id"], cutoff),
     )
     await db.commit()
 
@@ -138,13 +145,13 @@ async def resolve_key(token: str) -> Principal | None:
                     raise KeyRevokedError
                 if reason == "expired":
                     raise KeyExpiredError
-                await _record_use(row["id"], now)
+                await _record_use(row, now)
                 return _principal_from_row(row)
     return await _resolve_legacy_fallback(token, now)
 
 
 async def _resolve_legacy_fallback(token: str, now_iso: str) -> Principal | None:
-    """0.20.0 transition only (delete in 0.21.0 with the legacy columns).
+    """0.20.0 transition only (delete with the legacy columns, see NEXT.md).
 
     Self-heals apps created by a 0.19.x container after the v4 backfill ran
     (deploy overlap): verify against apps.api_key and lazily insert the
@@ -210,7 +217,7 @@ async def _resolve_legacy_fallback(token: str, now_iso: str) -> Principal | None
                     "UPDATE apps SET key_prefix = ? WHERE id = ?", (prefix, app_row["id"])
                 )
                 await db.commit()
-            await _record_use(row["id"], now_iso)
+            await _record_use(row, now_iso)
             return _principal_from_row(row)
     return None
 
@@ -334,7 +341,7 @@ def resolve_smtp_password(smtp_username: str, password: str) -> dict | None:
                 )
                 db.commit()
                 return dict(app_row)
-        # 0.20.0 legacy fallback (delete in 0.21.0): app created by an old
+        # 0.20.0 legacy fallback (delete with the legacy columns, see NEXT.md): app created by an old
         # container after the backfill — verify against apps.api_key directly.
         if verify_secret(password, app_row["api_key"]):
             return dict(app_row)

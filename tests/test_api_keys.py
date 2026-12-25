@@ -341,3 +341,27 @@ async def test_cli_list_and_revoke(capsys):
 
     exit_code = keys.main(["revoke", principal.key_id])
     assert exit_code == 1
+
+
+async def test_a_second_request_within_a_minute_writes_nothing(
+    client: AsyncClient, admin_auth_header: dict
+) -> None:
+    """Recording use used to take SQLite's writer lock on every request."""
+    app = await create_test_app(client, admin_auth_header)
+    await keys.resolve_key(app["api_key"])
+    db = await get_db()
+    before = db.total_changes
+    commits = []
+    original = db.commit
+
+    async def counting_commit() -> None:
+        commits.append(1)
+        await original()
+
+    db.commit = counting_commit
+    try:
+        assert await keys.resolve_key(app["api_key"]) is not None
+    finally:
+        db.commit = original
+    assert not commits
+    assert db.total_changes == before

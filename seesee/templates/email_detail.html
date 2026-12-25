@@ -162,7 +162,13 @@
             <!-- Preview tab -->
             <div x-show="tab === 'preview'">
                 {% if email.body_html or email.body_text or email.body_preview %}
-                <iframe src="/api/v1/emails/{{ email.id }}/preview"
+                {% if email.body_html %}
+                <label class="mb-3 flex items-start gap-2 text-sm">
+                    <input type="checkbox" data-remote-images checked class="mt-0.5 h-4 w-4 accent-accent">
+                    <span>Load remote images <span class="text-gray-500 dark:text-gray-400">(tells the sender's image server that somebody looked)</span></span>
+                </label>
+                {% endif %}
+                <iframe data-src="/api/v1/emails/{{ email.id }}/preview"
                         sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"
                         class="w-full border border-gray-200 dark:border-gray-600 rounded-lg bg-white"
                         style="min-height: 400px;"

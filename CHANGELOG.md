@@ -27,6 +27,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 > behaviour and a raised dependency floor.
 
 ### Added
+- Keys minted on an app's page can expire (90 or 365 days). The default stays "Never", and the key table shows the expiry (v0.23.0-dev)
+- An app can opt out of a global body-degradation schedule: tick "Never for this app" in its settings, or send `-1` over the API. `0` and empty still mean "use the system default" (v0.23.0-dev)
 - **Export a search as CSV or JSON.** The email list has export buttons that download every match, bodies included, not just the page on screen. The list also gained from/to date filters, in your display timezone, which apply to export and bulk delete too (v0.23.0-dev)
 - `SEESEE_FORWARDED_ALLOW_IPS` — which client IPs may set `X-Forwarded-Proto` / `X-Forwarded-For`, passed through to uvicorn's `forwarded_allow_ips`. Needed because uvicorn's own default of `127.0.0.1` never matches a reverse proxy running in a separate container (Coolify, Compose, Kubernetes all connect from a private network address), so the forwarded scheme was being dropped. Defaults to the private ranges a containerized proxy connects from — see Security below (v0.20.2-dev, default narrowed in v0.21.0-dev)
 - A startup `WARNING` when `SEESEE_BASE_URL` is an `http://` URL on a non-local host — the one configuration mistake that has no other visible symptom (v0.20.2-dev)

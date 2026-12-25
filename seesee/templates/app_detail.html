@@ -305,11 +305,11 @@ echo $response;</code></pre>
             </div>
             <div>
                 <dt class="text-gray-500 dark:text-gray-400">Strip HTML to text after (days)</dt>
-                <dd class="mt-0.5 font-medium">{% if app.retention_degrade_to_text_days %}{{ app.retention_degrade_to_text_days }}{% else %}<span class="text-gray-400 dark:text-gray-500">System default</span>{% endif %}</dd>
+                <dd class="mt-0.5 font-medium">{% if app.retention_degrade_to_text_days == -1 %}Never{% elif app.retention_degrade_to_text_days %}{{ app.retention_degrade_to_text_days }}{% else %}<span class="text-gray-400 dark:text-gray-500">System default</span>{% endif %}</dd>
             </div>
             <div>
                 <dt class="text-gray-500 dark:text-gray-400">Reduce to preview after (days)</dt>
-                <dd class="mt-0.5 font-medium">{% if app.retention_degrade_to_preview_days %}{{ app.retention_degrade_to_preview_days }}{% else %}<span class="text-gray-400 dark:text-gray-500">System default</span>{% endif %}</dd>
+                <dd class="mt-0.5 font-medium">{% if app.retention_degrade_to_preview_days == -1 %}Never{% elif app.retention_degrade_to_preview_days %}{{ app.retention_degrade_to_preview_days }}{% else %}<span class="text-gray-400 dark:text-gray-500">System default</span>{% endif %}</dd>
             </div>
         </dl>
 
@@ -343,22 +343,30 @@ echo $response;</code></pre>
                            placeholder="Default: {{ retention_defaults.max_age_days }}"
                            class="block w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 px-3 py-2 text-sm focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent">
                 </div>
-                <div>
+                <div x-data="{ never: {{ 'true' if app.retention_degrade_to_text_days == -1 else 'false' }} }">
                     <label class="block text-sm font-medium mb-1">Strip HTML to text after (days)</label>
                     <input type="number" min="0" step="1" name="retention_degrade_to_text_days"
-                           value="{{ app.retention_degrade_to_text_days if app.retention_degrade_to_text_days else '' }}"
+                           value="{{ app.retention_degrade_to_text_days if app.retention_degrade_to_text_days and app.retention_degrade_to_text_days > 0 else '' }}" :disabled="never"
                            placeholder="Default: {{ 'off' if retention_defaults.degrade_to_text_days == 0 else retention_defaults.degrade_to_text_days }}"
-                           class="block w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 px-3 py-2 text-sm focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent">
+                           class="block w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 px-3 py-2 text-sm disabled:opacity-50 focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent">
+                    <label class="mt-2 flex items-center gap-2 text-sm">
+                        <input type="checkbox" name="retention_degrade_to_text_never" value="1" x-model="never" class="h-4 w-4 accent-accent">
+                        Never for this app
+                    </label>
                 </div>
-                <div>
+                <div x-data="{ never: {{ 'true' if app.retention_degrade_to_preview_days == -1 else 'false' }} }">
                     <label class="block text-sm font-medium mb-1">Reduce to preview after (days)</label>
                     <input type="number" min="0" step="1" name="retention_degrade_to_preview_days"
-                           value="{{ app.retention_degrade_to_preview_days if app.retention_degrade_to_preview_days else '' }}"
+                           value="{{ app.retention_degrade_to_preview_days if app.retention_degrade_to_preview_days and app.retention_degrade_to_preview_days > 0 else '' }}" :disabled="never"
                            placeholder="Default: {{ 'off' if retention_defaults.degrade_to_preview_days == 0 else retention_defaults.degrade_to_preview_days }}"
-                           class="block w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 px-3 py-2 text-sm focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent">
+                           class="block w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 px-3 py-2 text-sm disabled:opacity-50 focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent">
+                    <label class="mt-2 flex items-center gap-2 text-sm">
+                        <input type="checkbox" name="retention_degrade_to_preview_never" value="1" x-model="never" class="h-4 w-4 accent-accent">
+                        Never for this app
+                    </label>
                 </div>
             </div>
-            <p class="text-xs text-gray-400 dark:text-gray-500">Leave a field blank (or enter 0) to use the system default. When an override and a system default are both set, the stricter (smaller) value wins.</p>
+            <p class="text-xs text-gray-400 dark:text-gray-500">Leave a field blank (or enter 0) to use the system default. When an override and a system default are both set, the stricter (smaller) value wins. "Never" keeps this app's bodies even when a system default is set.</p>
 
             <div class="flex gap-3 justify-end">
                 <button type="button" @click="editingSettings = false"
@@ -400,6 +408,7 @@ echo $response;</code></pre>
                         <th class="py-2 pr-3 font-medium">Scopes</th>
                         <th class="py-2 pr-3 font-medium">Created By</th>
                         <th class="py-2 pr-3 font-medium">Last Used</th>
+                        <th class="py-2 pr-3 font-medium">Expires</th>
                         <th class="py-2 pr-3 font-medium"></th>
                     </tr>
                 </thead>
@@ -417,6 +426,7 @@ echo $response;</code></pre>
                         </td>
                         <td class="py-2 pr-3 text-gray-500 dark:text-gray-400">{{ key.created_by }}</td>
                         <td class="py-2 pr-3 text-gray-500 dark:text-gray-400">{{ key.last_used_at | display_dt if key.last_used_at else 'Never' }}</td>
+                        <td class="py-2 pr-3 text-gray-500 dark:text-gray-400">{{ key.expires_at | display_dt if key.expires_at else 'Never' }}</td>
                         <td class="py-2 pr-3 text-right">
                             {% if key.revoked_at %}
                             <span class="inline-flex items-center rounded-full bg-gray-100 dark:bg-gray-700 px-2 py-0.5 text-xs font-medium text-gray-500 dark:text-gray-400">revoked</span>
@@ -430,7 +440,7 @@ echo $response;</code></pre>
                     </tr>
                     {% else %}
                     <tr>
-                        <td colspan="6" class="py-4 text-center text-gray-400 dark:text-gray-500">No keys yet.</td>
+                        <td colspan="7" class="py-4 text-center text-gray-400 dark:text-gray-500">No keys yet.</td>
                     </tr>
                     {% endfor %}
                 </tbody>
@@ -443,6 +453,15 @@ echo $response;</code></pre>
                 <label class="block text-sm font-medium mb-1">Label</label>
                 <input type="text" name="label" required
                        class="block w-full max-w-sm rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 px-3 py-2 text-sm focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent">
+            </div>
+            <div>
+                <label for="app-key-expires" class="block text-sm font-medium mb-1">Expires</label>
+                <select id="app-key-expires" name="expires" class="block w-full max-w-sm rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 px-3 py-2 text-sm focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent">
+                    <option value="never" selected>Never</option>
+                    <option value="90">90 days</option>
+                    <option value="365">365 days</option>
+                </select>
+                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">When a key expires, the app can no longer log email until you give it a new one.</p>
             </div>
             <div>
                 <label class="block text-sm font-medium mb-2">Scopes</label>

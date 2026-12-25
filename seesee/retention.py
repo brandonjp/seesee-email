@@ -23,6 +23,9 @@ from seesee.timezone import utc_cutoff_iso, utc_now_iso
 
 logger = logging.getLogger("seesee.retention")
 
+# Per-app value meaning "never degrade", whatever the global setting says
+DEGRADE_NEVER = -1
+
 # Batch size for deletions to avoid long-running locks
 DELETE_BATCH_SIZE = 500
 # Smaller batch for degradation since each row requires read + update
@@ -163,8 +166,11 @@ def _effective_degrade_days(app_value: int | None, global_value: int) -> int:
     """Return effective degradation threshold in days.
 
     0 means disabled. Per-app overrides can enable degradation independently.
-    When both are set (> 0), the smaller (sooner) value wins.
+    When both are set (> 0), the smaller (sooner) value wins. An app value of
+    DEGRADE_NEVER opts that app out of the global schedule; 0 and NULL inherit it.
     """
+    if app_value == DEGRADE_NEVER:
+        return 0
     app_set = app_value is not None and app_value > 0
     global_set = global_value > 0
 

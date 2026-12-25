@@ -130,6 +130,9 @@ class EmailListResponse(BaseModel):
 # ---------------------------------------------------------------------------
 
 
+_DEGRADE_HELP = "Days before degrading. 0 or null inherits the global setting, -1 means never."
+
+
 class AppCreateRequest(BaseModel):
     """Request body for POST /api/v1/apps."""
 
@@ -137,8 +140,8 @@ class AppCreateRequest(BaseModel):
     body_storage_mode: str = "full"
     retention_max_count: int | None = None
     retention_max_age_days: int | None = None
-    retention_degrade_to_text_days: int | None = None
-    retention_degrade_to_preview_days: int | None = None
+    retention_degrade_to_text_days: int | None = Field(None, ge=-1, description=_DEGRADE_HELP)
+    retention_degrade_to_preview_days: int | None = Field(None, ge=-1, description=_DEGRADE_HELP)
 
 
 class AppUpdateRequest(BaseModel):
@@ -148,8 +151,8 @@ class AppUpdateRequest(BaseModel):
     body_storage_mode: str | None = None
     retention_max_count: int | None = None
     retention_max_age_days: int | None = None
-    retention_degrade_to_text_days: int | None = None
-    retention_degrade_to_preview_days: int | None = None
+    retention_degrade_to_text_days: int | None = Field(None, ge=-1, description=_DEGRADE_HELP)
+    retention_degrade_to_preview_days: int | None = Field(None, ge=-1, description=_DEGRADE_HELP)
 
 
 class AppResponse(BaseModel):

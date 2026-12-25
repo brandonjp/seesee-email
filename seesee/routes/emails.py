@@ -9,6 +9,7 @@ from fastapi.responses import HTMLResponse
 
 from seesee.database import get_db
 from seesee.dependencies import require_admin, require_admin_or_app, require_admin_or_session
+from seesee.filters import EmailFilters, build_where
 from seesee.models import (
     BulkDeleteResponse,
     EmailDetail,
@@ -16,7 +17,6 @@ from seesee.models import (
     EmailSummary,
     StatusUpdateRequest,
 )
-from seesee.search import normalize_fts_query
 
 router = APIRouter(prefix="/api/v1", tags=["emails"])
 
@@ -87,6 +87,16 @@ def _row_to_detail(row: dict) -> EmailDetail:
     )
 
 
+async def _where_or_422(db, filters: EmailFilters) -> tuple[str, list[str]]:
+    """Build the WHERE clause, turning an unreadable date into a 422."""
+    try:
+        return await build_where(db, filters)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+
+
 @router.get(
     "/emails",
     response_model=EmailListResponse,
@@ -124,49 +134,26 @@ async def list_emails(
         )
     sort_order = "ASC" if order.lower() == "asc" else "DESC"
 
-    # Build WHERE conditions
-    conditions: list[str] = []
-    params: list[str | int] = []
-
-    if q:
-        match = await normalize_fts_query(db, q)
-        if match is None:
-            # No searchable term — match nothing rather than silently dropping
-            # the condition, which would return every email.
-            conditions.append("1 = 0")
-        else:
-            conditions.append("e.rowid IN (SELECT rowid FROM emails_fts WHERE emails_fts MATCH ?)")
-            params.append(match)
-    if app_id:
-        conditions.append("e.app_id = ?")
-        params.append(app_id)
-    if status_filter:
-        conditions.append("e.status = ?")
-        params.append(status_filter)
-    if provider:
-        conditions.append("e.provider = ?")
-        params.append(provider)
-    if date_from:
-        conditions.append("e.logged_at >= ?")
-        params.append(date_from)
-    if date_to:
-        conditions.append("e.logged_at <= ?")
-        params.append(date_to)
-
-    where_clause = ""
-    if conditions:
-        where_clause = "WHERE " + " AND ".join(conditions)
+    filters = EmailFilters(
+        q=q or "",
+        app_id=app_id or "",
+        status=status_filter or "",
+        provider=provider or "",
+        date_from=date_from or "",
+        date_to=date_to or "",
+    )
+    where_clause, params = await _where_or_422(db, filters)
 
     # Count total matching rows
-    count_sql = f"SELECT COUNT(*) as cnt FROM emails e {where_clause}"  # noqa: S608
+    count_sql = f"SELECT COUNT(*) as cnt FROM emails {where_clause}"  # noqa: S608
     cursor = await db.execute(count_sql, params)
     total = (await cursor.fetchone())["cnt"]
 
     # Fetch page
     offset = (page - 1) * per_page
     query_sql = (
-        f"SELECT {_SUMMARY_COLS} FROM emails e {where_clause} "  # noqa: S608
-        f"ORDER BY e.{sort} {sort_order} LIMIT ? OFFSET ?"
+        f"SELECT {_SUMMARY_COLS} FROM emails {where_clause} "  # noqa: S608
+        f"ORDER BY emails.{sort} {sort_order} LIMIT ? OFFSET ?"
     )
     cursor = await db.execute(query_sql, [*params, per_page, offset])
     rows = await cursor.fetchall()
@@ -200,44 +187,23 @@ async def bulk_delete_emails(
     At least one filter parameter must be provided to prevent accidental
     full-database wipes (GDPR right to erasure use case).
     """
+    filters = EmailFilters(
+        q=q or "",
+        app_id=app_id or "",
+        status=status_filter or "",
+        provider=provider or "",
+        date_from=date_from or "",
+        date_to=date_to or "",
+    )
     # Safety: require at least one filter
-    if not any([q, app_id, status_filter, provider, date_from, date_to]):
+    if not filters.active():
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail="At least one filter parameter is required (q, app_id, status, provider, date_from, date_to)",
         )
 
     db = await get_db()
-
-    # Build WHERE conditions (same logic as list_emails)
-    conditions: list[str] = []
-    params: list[str | int] = []
-
-    if q:
-        match = await normalize_fts_query(db, q)
-        if match is None:
-            # A search that cannot match must delete nothing.
-            conditions.append("1 = 0")
-        else:
-            conditions.append("rowid IN (SELECT rowid FROM emails_fts WHERE emails_fts MATCH ?)")
-            params.append(match)
-    if app_id:
-        conditions.append("app_id = ?")
-        params.append(app_id)
-    if status_filter:
-        conditions.append("status = ?")
-        params.append(status_filter)
-    if provider:
-        conditions.append("provider = ?")
-        params.append(provider)
-    if date_from:
-        conditions.append("logged_at >= ?")
-        params.append(date_from)
-    if date_to:
-        conditions.append("logged_at <= ?")
-        params.append(date_to)
-
-    where_clause = "WHERE " + " AND ".join(conditions)
+    where_clause, params = await _where_or_422(db, filters)
 
     # Count before deleting
     count_sql = f"SELECT COUNT(*) as cnt FROM emails {where_clause}"  # noqa: S608

@@ -5,9 +5,11 @@ import json
 import math
 import secrets
 from datetime import timedelta
+from typing import Literal
+from urllib.parse import urlencode
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Query, Request, status
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, RedirectResponse, StreamingResponse
 from fastapi.templating import Jinja2Templates
 from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 from starlette.responses import Response
@@ -22,13 +24,15 @@ from seesee.config import settings
 from seesee.csrf import require_csrf, require_csrf_if_session
 from seesee.database import get_db
 from seesee.dependencies import require_session
+from seesee.filters import EmailFilters, build_where
 from seesee.helpers import VALID_BODY_STORAGE_MODES
 from seesee.retention import run_cleanup
-from seesee.search import normalize_fts_query
+from seesee.routes.export import stream_search_export
 from seesee.timezone import (
     display_day_start_utc,
     display_now,
     format_for_display,
+    get_display_tz,
     iso_in_days,
     utc_cutoff_iso,
 )
@@ -318,10 +322,18 @@ async def dashboard(request: Request, user: str = Depends(require_session)) -> H
 # ---------------------------------------------------------------------------
 
 _SUMMARY_COLS = (
-    "e.id, e.app_id, e.to_addresses, e.from_address, e.subject, e.body_preview, "
-    "e.status, e.provider, e.ingest_method, e.logged_at, e.created_at"
+    "id, app_id, to_addresses, from_address, subject, body_preview, "
+    "status, provider, ingest_method, logged_at, created_at"
 )
 _ALLOWED_SORT = {"logged_at", "created_at", "subject"}
+
+
+async def _ui_where(db, filters: EmailFilters) -> tuple[str, list[str], str]:
+    """Build the WHERE clause in display time. An unreadable date matches nothing."""
+    try:
+        return (*await build_where(db, filters, get_display_tz()), "")
+    except ValueError as exc:
+        return "WHERE 1 = 0", [], str(exc)
 
 
 @router.get("/emails", response_class=HTMLResponse)
@@ -332,6 +344,8 @@ async def email_list(
     app_id: str | None = Query(None),
     status_filter: str | None = Query(None, alias="status"),
     provider: str | None = Query(None),
+    date_from: str = Query(""),
+    date_to: str = Query(""),
     sort: str = Query("logged_at"),
     order: str = Query("desc"),
     page: int = Query(1, ge=1),
@@ -345,35 +359,19 @@ async def email_list(
         sort = "logged_at"
     sort_order = "ASC" if order.lower() == "asc" else "DESC"
 
-    conditions: list[str] = []
-    params: list[str | int] = []
-
-    if q:
-        match = await normalize_fts_query(db, q)
-        if match is None:
-            # No searchable term — match nothing rather than silently dropping
-            # the condition, which would list every email.
-            conditions.append("1 = 0")
-        else:
-            conditions.append("e.rowid IN (SELECT rowid FROM emails_fts WHERE emails_fts MATCH ?)")
-            params.append(match)
-    if app_id:
-        conditions.append("e.app_id = ?")
-        params.append(app_id)
-    if status_filter:
-        conditions.append("e.status = ?")
-        params.append(status_filter)
-    if provider:
-        conditions.append("e.provider = ?")
-        params.append(provider)
-
-    where_clause = ""
-    if conditions:
-        where_clause = "WHERE " + " AND ".join(conditions)
+    filters = EmailFilters(
+        q=q or "",
+        app_id=app_id or "",
+        status=status_filter or "",
+        provider=provider or "",
+        date_from=date_from,
+        date_to=date_to,
+    )
+    where_clause, params, filter_error = await _ui_where(db, filters)
 
     # Count
     cursor = await db.execute(
-        f"SELECT COUNT(*) as cnt FROM emails e {where_clause}",  # noqa: S608
+        f"SELECT COUNT(*) as cnt FROM emails {where_clause}",  # noqa: S608
         params,
     )
     total = (await cursor.fetchone())["cnt"]
@@ -381,8 +379,8 @@ async def email_list(
     # Fetch page
     offset = (page - 1) * per_page
     cursor = await db.execute(
-        f"SELECT {_SUMMARY_COLS} FROM emails e {where_clause} "  # noqa: S608
-        f"ORDER BY e.{sort} {sort_order} LIMIT ? OFFSET ?",
+        f"SELECT {_SUMMARY_COLS} FROM emails {where_clause} "  # noqa: S608
+        f"ORDER BY emails.{sort} {sort_order} LIMIT ? OFFSET ?",
         [*params, per_page, offset],
     )
     rows = await cursor.fetchall()
@@ -393,6 +391,11 @@ async def email_list(
         emails_list.append(r)
 
     pages = max(1, math.ceil(total / per_page))
+
+    def list_url(path: str = "/emails", **changes: str | int) -> str:
+        """Link to this list with the current filters, sort, and page size plus changes."""
+        query = {**filters.active(), "sort": sort, "order": order, "per_page": per_page, **changes}
+        return f"{path}?{urlencode(query)}"
 
     # Get apps for filter dropdown
     cursor = await db.execute("SELECT id, name FROM apps ORDER BY name")
@@ -425,9 +428,46 @@ async def email_list(
             "provider_filter": provider or "",
             "sort": sort,
             "order": order,
+            "date_from": date_from,
+            "date_to": date_to,
+            "filters": filters.active(),
+            "filter_error": filter_error,
+            "list_url": list_url,
             "apps": apps,
             "statuses": statuses,
             "providers": providers,
+        },
+    )
+
+
+@router.get("/emails/export")
+async def export_search(
+    user: str = Depends(require_session),
+    file_format: Literal["csv", "json"] = Query(..., alias="format"),
+    q: str = Query(""),
+    app_id: str = Query(""),
+    status_filter: str = Query("", alias="status"),
+    provider: str = Query(""),
+    date_from: str = Query(""),
+    date_to: str = Query(""),
+    sort: str = Query("logged_at"),
+    order: str = Query("desc"),
+) -> StreamingResponse:
+    """Download every email matching the current search, not just the page on screen."""
+    db = await get_db()
+    filters = EmailFilters(q, app_id, status_filter, provider, date_from, date_to)
+    where_clause, params, _error = await _ui_where(db, filters)
+    if sort not in _ALLOWED_SORT:
+        sort = "logged_at"
+    order_by = f"{sort} {'ASC' if order.lower() == 'asc' else 'DESC'}"
+    as_csv = file_format == "csv"
+    filename = f"seesee-emails-{display_now():%Y%m%d-%H%M}.{file_format}"
+    return StreamingResponse(
+        stream_search_export(db, where_clause, params, order_by, as_csv),
+        media_type="text/csv" if as_csv else "application/json",
+        headers={
+            "Content-Disposition": f'attachment; filename="{filename}"',
+            "Cache-Control": "no-store",
         },
     )
 
@@ -858,38 +898,10 @@ async def bulk_delete_emails_ui(
     """Bulk delete emails matching search criteria via the web UI."""
     db = await get_db()
 
-    # Build WHERE conditions (same logic as email_list)
-    conditions: list[str] = []
-    params: list[str | int] = []
-
-    if q:
-        match = await normalize_fts_query(db, q)
-        if match is None:
-            # A search that cannot match must delete nothing.
-            conditions.append("1 = 0")
-        else:
-            conditions.append("rowid IN (SELECT rowid FROM emails_fts WHERE emails_fts MATCH ?)")
-            params.append(match)
-    if app_id:
-        conditions.append("app_id = ?")
-        params.append(app_id)
-    if status_val:
-        conditions.append("status = ?")
-        params.append(status_val)
-    if provider:
-        conditions.append("provider = ?")
-        params.append(provider)
-    if date_from:
-        conditions.append("logged_at >= ?")
-        params.append(date_from)
-    if date_to:
-        conditions.append("logged_at <= ?")
-        params.append(date_to)
-
-    if not conditions:
+    filters = EmailFilters(q, app_id, status_val, provider, date_from, date_to)
+    if not filters.active():
         return RedirectResponse(url="/emails", status_code=303)
-
-    where_clause = "WHERE " + " AND ".join(conditions)
+    where_clause, params, _error = await _ui_where(db, filters)
 
     count_sql = f"SELECT COUNT(*) as cnt FROM emails {where_clause}"  # noqa: S608
     cursor = await db.execute(count_sql, params)

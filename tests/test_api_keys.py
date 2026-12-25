@@ -1,6 +1,7 @@
 """Tests for seesee.keys — sync core (generation, prefix extraction, scope matrix)."""
 
 import pytest
+from httpx import AsyncClient
 
 from seesee import keys
 from seesee.auth import verify_secret

@@ -76,7 +76,7 @@ Retention rules control automatic cleanup. The most restrictive rule wins.
 | `SEESEE_RETENTION_DEGRADE_TO_TEXT_DAYS` | int | `0` | Strip HTML body after N days, keeping text + preview. `0` = never degrade |
 | `SEESEE_RETENTION_DEGRADE_TO_PREVIEW_DAYS` | int | `0` | Strip text body after N days, keeping preview only. `0` = never degrade |
 
-Apps can override `max_count`, `max_age_days`, `degrade_to_text_days`, and `degrade_to_preview_days` with per-app values set during app creation or update. For retention limits, the effective value is the **minimum** of the per-app and global value. For degradation thresholds, a per-app override can enable degradation even if the global setting is disabled.
+Apps can override `max_count`, `max_age_days`, `degrade_to_text_days`, and `degrade_to_preview_days` with per-app values set during app creation or update. For retention limits, the effective value is the **minimum** of the per-app and global value. For degradation thresholds, a per-app override can enable degradation even if the global setting is disabled, and `-1` turns it off for that app even if the global setting is on.
 
 ## Session
 

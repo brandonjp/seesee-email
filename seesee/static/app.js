@@ -113,6 +113,36 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 
 // ---------------------------------------------------------------------------
+// Email preview frame (data-email-preview). The frame cannot run scripts, so the
+// page sizes it and prepares its links from outside.
+// ---------------------------------------------------------------------------
+function prepareEmailPreview(frame) {
+    var doc = frame.contentDocument;
+    if (!doc || !doc.body) return;
+    frame.style.height = Math.max(400, doc.body.scrollHeight + 32) + 'px';
+    // Most sites refuse to load inside a frame, so email links open in a new tab.
+    doc.querySelectorAll('a[href], area[href]').forEach(function(link) {
+        // Logged email is untrusted: drop javascript:, data:, and other schemes.
+        if (!['http:', 'https:', 'mailto:', 'tel:'].includes(link.protocol)) {
+            link.removeAttribute('href');
+            return;
+        }
+        var inPage = link.getAttribute('href').startsWith('#');
+        link.target = inPage ? '_self' : '_blank';
+        link.rel = 'noopener noreferrer';
+    });
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    document.querySelectorAll('[data-email-preview]').forEach(function(frame) {
+        frame.addEventListener('load', function() { prepareEmailPreview(frame); });
+        // The frame may have finished before this script ran.
+        var doc = frame.contentDocument;
+        if (doc && doc.readyState === 'complete' && doc.URL !== 'about:blank') prepareEmailPreview(frame);
+    });
+});
+
+// ---------------------------------------------------------------------------
 // Keyboard shortcuts (/, j, k, Enter, Esc)
 // ---------------------------------------------------------------------------
 document.addEventListener('keydown', function(e) {

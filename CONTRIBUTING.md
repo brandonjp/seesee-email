@@ -36,6 +36,16 @@ ruff format .         # Format
 ruff format --check . # Check format without changing
 ```
 
+## Styles and Scripts
+
+The admin UI ships its own assets: `seesee/static/tailwind.css` is generated, and
+`alpine-*.min.js` is a pinned copy. After using a new Tailwind class in a template, run
+`scripts/build-css.sh` (needs Node) and commit the result; a test fails if a class is missing.
+
+Pages send a Content-Security-Policy without inline script. Put behaviour in
+`seesee/static/app.js` and pass values through `data-*` attributes, never inside `onclick` or
+an Alpine expression: logged email is untrusted input.
+
 ## Git Workflow
 
 1. Create a feature branch from `main`:

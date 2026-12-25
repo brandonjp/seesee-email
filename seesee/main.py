@@ -1,5 +1,6 @@
 """FastAPI application entry point for SeeSee."""
 
+import hashlib
 import logging
 import pathlib
 from collections.abc import AsyncGenerator
@@ -16,6 +17,7 @@ from seesee.database import close_db, get_db, init_db
 from seesee.mcp_server import build_mcp_asgi_app, create_mcp_server
 from seesee.retention import start_retention_scheduler, stop_retention_scheduler
 from seesee.routes import admin, apps, emails, export, ingest, stats, ui, webhooks
+from seesee.security_headers import SecurityHeadersMiddleware
 from seesee.smtp_server import start_smtp_server, stop_smtp_server
 
 logger = logging.getLogger("seesee")
@@ -110,6 +112,19 @@ if _templates_dir.is_dir():
         else "local dev"
     )
 
+    # Bundled assets carry a content hash, so a browser never pairs a new page
+    # with a script it cached before an upgrade.
+    _asset_versions: dict[str, str] = {}
+
+    def static_url(name: str) -> str:
+        """Return the URL of a bundled static file, with its content hash."""
+        if name not in _asset_versions:
+            content = (_static_dir / name).read_bytes()
+            _asset_versions[name] = hashlib.sha256(content).hexdigest()[:12]
+        return f"/static/{name}?v={_asset_versions[name]}"
+
+    templates.env.globals["static_url"] = static_url
+
     from seesee.csrf import csrf_token_for
 
     templates.env.globals["csrf_token_for"] = csrf_token_for
@@ -142,6 +157,7 @@ class _MCPPathRewrite:
 
 
 app.add_middleware(_MCPPathRewrite)
+app.add_middleware(SecurityHeadersMiddleware)
 
 
 @app.get("/api/v1/health")

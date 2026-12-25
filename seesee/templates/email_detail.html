@@ -142,28 +142,11 @@
             <!-- Preview tab -->
             <div x-show="tab === 'preview'">
                 {% if email.body_html or email.body_text or email.body_preview %}
-                <script>
-                    function prepareEmailPreview(frame) {
-                        const doc = frame.contentWindow.document;
-                        frame.style.height = Math.max(400, doc.body.scrollHeight + 32) + 'px';
-                        // Most sites refuse to load inside a frame, so email links open in a new tab.
-                        doc.querySelectorAll('a[href], area[href]').forEach((link) => {
-                            // Logged email is untrusted: drop javascript:, data:, and other schemes.
-                            if (!['http:', 'https:', 'mailto:', 'tel:'].includes(link.protocol)) {
-                                link.removeAttribute('href');
-                                return;
-                            }
-                            const inPage = link.getAttribute('href').startsWith('#');
-                            link.target = inPage ? '_self' : '_blank';
-                            link.rel = 'noopener noreferrer';
-                        });
-                    }
-                </script>
                 <iframe src="/api/v1/emails/{{ email.id }}/preview"
                         sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"
                         class="w-full border border-gray-200 dark:border-gray-600 rounded-lg bg-white"
                         style="min-height: 400px;"
-                        onload="prepareEmailPreview(this)"></iframe>
+                        title="Email preview" data-email-preview></iframe>
                 {% else %}
                 <p class="text-sm text-gray-400">No body content available.</p>
                 {% endif %}

@@ -1130,12 +1130,6 @@ async def test_flash_cookie_carrying_a_plaintext_key_is_secure_over_https(monkey
 # ---------------------------------------------------------------------------
 
 
-async def test_tailwind_loads_before_its_config(client: AsyncClient) -> None:
-    """The config assignment throws, and every accent class vanishes, if it runs first."""
-    html = (await client.get("/login")).text
-    assert html.index("https://cdn.tailwindcss.com") < html.index("tailwind.config =")
-
-
 async def test_dashboard_links_apps_to_emails_and_fills_quiet_days(
     client: AsyncClient, admin_auth_header: dict
 ) -> None:

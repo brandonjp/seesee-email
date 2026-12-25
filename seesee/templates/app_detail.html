@@ -259,8 +259,8 @@ echo $response;</code></pre>
                     </div>
                     <div class="flex gap-3 items-center">
                         <span class="text-gray-500 dark:text-gray-400 w-28 shrink-0">Encryption</span>
-                        <code class="bg-gray-100 dark:bg-gray-700 px-2 py-0.5 rounded text-xs">none</code>
-                        <span class="text-xs text-gray-400 dark:text-gray-500 italic">TLS termination handled by reverse proxy</span>
+                        <code class="bg-gray-100 dark:bg-gray-700 px-2 py-0.5 rounded text-xs">{{ 'STARTTLS' if smtp_tls else 'none' }}</code>
+                        <span class="text-xs text-gray-500 dark:text-gray-400">{% if smtp_tls == 'required' %}Required{% elif smtp_tls %}Offered, not required{% else %}Keep this port on a private network, or set up STARTTLS{% endif %}</span>
                     </div>
                     <div class="pt-2 border-t border-gray-200 dark:border-gray-700">
                         <button data-copy="{{ env_vars }}"

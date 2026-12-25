@@ -9,6 +9,8 @@ Listens on a configurable port (default 2525) and:
 import email
 import email.policy
 import logging
+import pathlib
+import ssl
 import warnings
 from email.message import EmailMessage
 
@@ -24,8 +26,8 @@ from seesee.store import insert_email
 logger = logging.getLogger("seesee.smtp")
 
 # ---------------------------------------------------------------------------
-# Suppress aiosmtpd's noisy "AUTH without TLS" warnings.  TLS termination is
-# handled by the reverse proxy (Traefik / Caddy / nginx), so this is expected.
+# Suppress aiosmtpd's noisy "AUTH without TLS" warnings. STARTTLS is optional
+# (SEESEE_SMTP_TLS_CERT), and plain SMTP on a private network is the normal setup.
 #
 # aiosmtpd emits TWO separate messages in SMTP.__init__:
 #   1. warnings.warn("Requiring AUTH while not requiring TLS …")
@@ -290,21 +292,80 @@ class SeeSeeHandler:
 _controller: Controller | None = None
 
 
+class _Controller(Controller):
+    """Controller that picks up a renewed certificate without a restart."""
+
+    def factory(self) -> SMTP:
+        _reload_certificate_if_changed(self.SMTP_kwargs.get("tls_context"))
+        return super().factory()
+
+
+_certificate_mtimes: tuple[float, float] | None = None
+
+
+def _certificate_state() -> tuple[float, float]:
+    return (
+        pathlib.Path(settings.smtp_tls_cert).stat().st_mtime,
+        pathlib.Path(settings.smtp_tls_key).stat().st_mtime,
+    )
+
+
+def _load_tls_context() -> ssl.SSLContext | None:
+    """Build the STARTTLS context, or None if no certificate is configured.
+
+    Raises on a broken setup: quietly serving plain text would expose the passwords
+    TLS was meant to protect.
+    """
+    global _certificate_mtimes
+    if not settings.smtp_tls_cert and not settings.smtp_tls_key:
+        if settings.smtp_require_tls:
+            raise ValueError(
+                "SEESEE_SMTP_REQUIRE_TLS needs SEESEE_SMTP_TLS_CERT and SEESEE_SMTP_TLS_KEY"
+            )
+        return None
+    if not (settings.smtp_tls_cert and settings.smtp_tls_key):
+        raise ValueError("Set both SEESEE_SMTP_TLS_CERT and SEESEE_SMTP_TLS_KEY, or neither")
+    context = ssl.create_default_context(ssl.Purpose.CLIENT_AUTH)
+    state = _certificate_state()
+    context.load_cert_chain(settings.smtp_tls_cert, settings.smtp_tls_key)
+    _certificate_mtimes = state
+    return context
+
+
+def _reload_certificate_if_changed(context: ssl.SSLContext | None) -> None:
+    """Load renewed certificate files. Keeps the old certificate if they are unreadable."""
+    global _certificate_mtimes
+    if context is None:
+        return
+    try:
+        state = _certificate_state()
+        if state != _certificate_mtimes:
+            context.load_cert_chain(settings.smtp_tls_cert, settings.smtp_tls_key)
+            _certificate_mtimes = state
+            logger.info("SMTP certificate reloaded")
+    except OSError:
+        logger.exception("Could not reload the SMTP certificate; still using the previous one")
+
+
+def build_controller(hostname: str) -> Controller:
+    """Create the SMTP server, with STARTTLS if a certificate is configured."""
+    return _Controller(
+        SeeSeeHandler(),
+        hostname=hostname,
+        port=settings.smtp_port,
+        authenticator=SmtpAuthenticator(),
+        auth_required=True,
+        auth_require_tls=settings.smtp_require_tls,
+        tls_context=_load_tls_context(),
+        require_starttls=settings.smtp_require_tls,
+    )
+
+
 async def start_smtp_server() -> None:
     """Start the SMTP server on the configured port."""
     global _controller
 
-    handler = SeeSeeHandler()
-    authenticator = SmtpAuthenticator()
-
-    _controller = Controller(
-        handler,
-        hostname="0.0.0.0",
-        port=settings.smtp_port,
-        authenticator=authenticator,
-        auth_required=True,
-        auth_require_tls=False,
-    )
+    _controller = build_controller("0.0.0.0")
     _controller.start()
     logger.info("SMTP server started on port %d", settings.smtp_port)
 

@@ -20,7 +20,7 @@ class SeeSeeSettings(BaseSettings):
     # straight to uvicorn's `forwarded_allow_ips`.
     #
     # SeeSee is designed to run behind a reverse proxy that terminates TLS
-    # (aiosmtpd speaks no TLS, so the proxy is not optional), and uvicorn's own
+    # (SeeSee itself serves only plain HTTP), and uvicorn's own
     # default of "127.0.0.1" never matches a proxy running in a separate
     # container — Coolify, Docker Compose, and Kubernetes all connect from a
     # private network address. With the default ignored the forwarded scheme is
@@ -58,6 +58,11 @@ class SeeSeeSettings(BaseSettings):
     # SMTP Ingest
     smtp_enabled: bool = True
     smtp_port: int = 2525
+    # STARTTLS: paths to a PEM certificate (with chain) and its key. Both or neither.
+    smtp_tls_cert: str = ""
+    smtp_tls_key: str = ""
+    # Refuse logins and mail on a connection that has not switched to TLS
+    smtp_require_tls: bool = False
 
     # MCP server (mounted at /mcp; Bearer ss_mgmt_ keys only)
     mcp_enabled: bool = True

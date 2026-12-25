@@ -19,6 +19,8 @@ module.exports = {
       // Accent used as text: bright accents get a darker shade on light backgrounds.
       textColor: {
         accent: "rgb(var(--color-accent-text, var(--color-accent)) / <alpha-value>)",
+        // Tailwind's own gray-500 misses 4.5:1 on the paper background.
+        gray: { 500: "rgb(95 103 117 / <alpha-value>)" },
       },
     },
   },

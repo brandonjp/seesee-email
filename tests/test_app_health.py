@@ -257,3 +257,22 @@ async def test_two_spf_records_are_an_error(monkeypatch) -> None:
     monkeypatch.setattr(dns_check, "_lookup", fake)
     results = {row["name"]: row["state"] for row in await dns_check.check("a.example")}
     assert results == {"SPF": "problem", "DKIM": "unknown", "DMARC": "problem", "MX": "note"}
+
+
+async def test_records_that_forbid_sending_are_not_ok(monkeypatch) -> None:
+    """What example.com publishes: present, but it means "this domain sends no email"."""
+    records = {
+        ("a.example", "TXT"): ["v=spf1 -all"],
+        ("key._domainkey.a.example", "TXT"): ["v=DKIM1; p="],
+        ("a.example", "MX"): ["0 ."],
+    }
+
+    async def fake(name: str, kind: str) -> list[str]:
+        return records.get((name, kind), [])
+
+    monkeypatch.setattr(dns_check, "_lookup", fake)
+    rows = {row["name"]: row for row in await dns_check.check("a.example", "key")}
+    assert rows["SPF"]["state"] == rows["DKIM"]["state"] == "problem"
+    assert "withdrawn" in rows["DKIM"]["text"]
+    assert rows["MX"]["state"] == "note"
+    assert "receives no email" in rows["MX"]["text"]

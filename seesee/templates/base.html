@@ -15,42 +15,43 @@
 </head>
 <body class="h-full bg-paper dark:bg-gray-900 text-gray-900 dark:text-gray-100">
     {% block body %}
-    <div class="flex h-full" x-data="{ sidebarOpen: false }">
+    <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-accent focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-accent-contrast">Skip to content</a>
+    <div class="flex h-full" x-data="{ sidebarOpen: false }" @keydown.escape.window="if (sidebarOpen) { sidebarOpen = false; $nextTick(() => $refs.menuButton.focus()); }">
         <!-- Mobile sidebar overlay -->
         <div x-show="sidebarOpen" x-transition:enter="transition-opacity ease-linear duration-200" x-transition:leave="transition-opacity ease-linear duration-200" class="fixed inset-0 bg-black/50 z-30 lg:hidden" @click="sidebarOpen = false"></div>
 
         <!-- Sidebar -->
-        <aside :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full'" class="fixed inset-y-0 left-0 z-40 w-64 bg-white dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700 flex flex-col transition-transform lg:translate-x-0 lg:static lg:z-auto">
+        <aside :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full invisible lg:visible'" class="fixed inset-y-0 left-0 z-40 w-64 bg-white dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700 flex flex-col transition-transform lg:translate-x-0 lg:static lg:z-auto">
             <!-- Brand -->
             <div class="flex items-center gap-2 px-5 py-4 border-b border-gray-200 dark:border-gray-700">
                 <span class="text-xl font-bold tracking-tight">
                     <span class="text-accent">See</span><span>See</span>
                 </span>
-                <span class="text-xs text-gray-400 mt-1">email</span>
-                <span class="text-[10px] font-medium text-gray-400 dark:text-gray-500 mt-1.5" title="SeeSee email v{{ app_version }}">v{{ app_version }}</span>
-                <button @click="sidebarOpen = false" class="ml-auto lg:hidden p-2.5 text-gray-400 hover:text-gray-600 active:text-gray-600 dark:hover:text-gray-300 dark:active:text-gray-300" aria-label="Close sidebar">
+                <span class="text-xs text-gray-500 dark:text-gray-400 mt-1">email</span>
+                <span class="text-[10px] font-medium text-gray-500 dark:text-gray-400 mt-1.5" title="SeeSee email v{{ app_version }}">v{{ app_version }}</span>
+                <button x-ref="menuClose" @click="sidebarOpen = false; $nextTick(() => $refs.menuButton.focus())" class="ml-auto lg:hidden p-2.5 text-gray-400 hover:text-gray-600 active:text-gray-600 dark:hover:text-gray-300 dark:active:text-gray-300" aria-label="Close sidebar">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
                 </button>
             </div>
 
             <!-- Nav links -->
             <nav class="flex-1 px-3 py-4 space-y-1">
-                <a href="/"
+                <a href="/" {% if current_page == 'dashboard' %}aria-current="page"{% endif %}
                    class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors {{ 'bg-accent/10 text-gray-900 dark:text-white' if current_page == 'dashboard' else 'text-gray-600 dark:text-gray-400 hover:bg-gray-100 active:bg-gray-100 dark:hover:bg-gray-700 dark:active:bg-gray-700' }}">
                     <svg class="w-5 h-5 {{ 'text-accent' if current_page == 'dashboard' else '' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
                     Dashboard
                 </a>
-                <a href="/emails"
+                <a href="/emails" {% if current_page == 'emails' %}aria-current="page"{% endif %}
                    class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors {{ 'bg-accent/10 text-gray-900 dark:text-white' if current_page == 'emails' else 'text-gray-600 dark:text-gray-400 hover:bg-gray-100 active:bg-gray-100 dark:hover:bg-gray-700 dark:active:bg-gray-700' }}">
                     <svg class="w-5 h-5 {{ 'text-accent' if current_page == 'emails' else '' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
                     Emails
                 </a>
-                <a href="/apps"
+                <a href="/apps" {% if current_page == 'apps' %}aria-current="page"{% endif %}
                    class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors {{ 'bg-accent/10 text-gray-900 dark:text-white' if current_page == 'apps' else 'text-gray-600 dark:text-gray-400 hover:bg-gray-100 active:bg-gray-100 dark:hover:bg-gray-700 dark:active:bg-gray-700' }}">
                     <svg class="w-5 h-5 {{ 'text-accent' if current_page == 'apps' else '' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
                     Apps
                 </a>
-                <a href="/settings"
+                <a href="/settings" {% if current_page == 'settings' %}aria-current="page"{% endif %}
                    class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors {{ 'bg-accent/10 text-gray-900 dark:text-white' if current_page == 'settings' else 'text-gray-600 dark:text-gray-400 hover:bg-gray-100 active:bg-gray-100 dark:hover:bg-gray-700 dark:active:bg-gray-700' }}">
                     <svg class="w-5 h-5 {{ 'text-accent' if current_page == 'settings' else '' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.066 2.573c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.573 1.066c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.066-2.573c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
                     Settings
@@ -63,7 +64,7 @@
             </nav>
 
             <!-- Build / version info -->
-            <div class="px-5 py-3 text-[11px] leading-snug text-gray-400 dark:text-gray-500">
+            <div class="px-5 py-3 text-[11px] leading-snug text-gray-500 dark:text-gray-400">
                 <div class="font-medium">SeeSee.email &bull; v{{ app_version }}</div>
                 <div>{{ build_display }}</div>
             </div>
@@ -72,7 +73,7 @@
             <div class="px-3 py-4 border-t border-gray-200 dark:border-gray-700 space-y-2">
                 <!-- Keyboard shortcut hint -->
                 <div class="px-3 py-1 text-xs text-gray-500 dark:text-gray-400">
-                    Press <kbd class="px-1 py-0.5 bg-gray-100 dark:bg-gray-700 rounded text-[10px]">?</kbd> for shortcuts
+                    Press <kbd class="px-1 py-0.5 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded text-[10px]">?</kbd> for shortcuts
                 </div>
                 <!-- Dark/light toggle -->
                 <button @click="darkMode = !darkMode; localStorage.setItem('theme', darkMode ? 'dark' : 'light')"
@@ -101,27 +102,27 @@
         <div class="flex-1 flex flex-col min-w-0">
             <!-- Top bar (mobile) -->
             <header class="lg:hidden flex items-center gap-3 px-4 py-3 border-b border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
-                <button @click="sidebarOpen = true" class="p-2.5 -m-1.5 text-gray-600 dark:text-gray-400" aria-label="Open menu">
+                <button x-ref="menuButton" :aria-expanded="sidebarOpen" @click="sidebarOpen = true; $nextTick(() => $refs.menuClose.focus())" class="p-2.5 -m-1.5 text-gray-600 dark:text-gray-400" aria-label="Open menu">
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
                 </button>
                 <div class="flex items-center gap-2">
                     <span class="text-lg font-bold tracking-tight">
                         <span class="text-accent">See</span><span>See</span>
                     </span>
-                    <span class="text-xs text-gray-400 mt-1">email</span>
-                    <span class="text-[10px] font-medium text-gray-400 dark:text-gray-500 mt-1.5" title="SeeSee email v{{ app_version }}">v{{ app_version }}</span>
+                    <span class="text-xs text-gray-500 dark:text-gray-400 mt-1">email</span>
+                    <span class="text-[10px] font-medium text-gray-500 dark:text-gray-400 mt-1.5" title="SeeSee email v{{ app_version }}">v{{ app_version }}</span>
                 </div>
             </header>
 
             <!-- Page content -->
-            <main class="flex-1 overflow-y-auto p-4 lg:p-6">
+            <main id="main" tabindex="-1" class="focus:outline-none flex-1 overflow-y-auto p-4 lg:p-6">
                 {% block content %}{% endblock %}
             </main>
         </div>
     </div>
 
     <!-- Toast notifications -->
-    <div x-data="toastManager()" x-on:toast.window="addToast($event.detail)" class="fixed bottom-4 right-4 z-50 space-y-2" id="toast-container">
+    <div x-data="toastManager()" x-on:toast.window="addToast($event.detail)" class="fixed bottom-4 right-4 z-50 space-y-2" id="toast-container" role="status" aria-live="polite">
         <template x-for="toast in toasts" :key="toast.id">
             <div x-show="toast.visible"
                  x-transition:enter="transition ease-out duration-300"
@@ -148,9 +149,8 @@
 
     <!-- Keyboard shortcuts modal -->
     <div x-data="{ showShortcuts: false }"
-         @keydown.window="if ($event.key === '?' && !['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)) { showShortcuts = !showShortcuts; }"
-         @keydown.escape.window="showShortcuts = false">
-        <div x-show="showShortcuts" x-transition class="fixed inset-0 z-50 flex items-center justify-center p-4" style="display: none;">
+         @keydown.window="if ($event.key === '?' && !['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)) { showShortcuts = !showShortcuts; }">
+        <div x-show="showShortcuts" x-dialog="showShortcuts" x-transition class="fixed inset-0 z-50 flex items-center justify-center p-4" style="display: none;">
             <div class="fixed inset-0 bg-black/50" @click="showShortcuts = false"></div>
             <div class="relative bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-xl w-full max-w-sm p-6 space-y-4">
                 <div class="flex items-center justify-between">

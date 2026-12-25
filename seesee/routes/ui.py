@@ -222,7 +222,7 @@ async def login_submit(
         return tmpl.TemplateResponse(
             request,
             "login.html",
-            {"error": "Invalid username or password"},
+            {"error": "Invalid username or password", "username": username},
             status_code=401,
         )
 
@@ -449,6 +449,8 @@ async def email_list(
             "filter_error": filter_error,
             "list_url": list_url,
             "apps": apps,
+            # Naming the app on each row only helps when rows can differ
+            "app_names": {a["id"]: a["name"] for a in apps} if len(apps) > 1 and not app_id else {},
             "statuses": statuses,
             "providers": providers,
         },

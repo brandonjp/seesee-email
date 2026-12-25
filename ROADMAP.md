@@ -1,6 +1,6 @@
 # SeeSee Development Roadmap
 
-**Version:** 0.19.15-dev
+**Version:** 0.23.0-dev
 **Status Legend:** ✅ Complete | 🚧 In Progress | 📋 Planned | 🔮 Future
 
 ---
@@ -150,15 +150,17 @@
 - [x] Expanded theme catalog — 21 themes (4 accent, 8 developer, 4 light, 6 retro) with scoped CSS overrides for Blueprint, VHS, OS 9, Rad
 - [x] Edit app settings from the detail page — storage mode + the four retention overrides ("Settings" card)
 - [x] ✅ **Management API keys + MCP server (0.20.0)** — scoped, revocable machine credentials (`ss_mgmt_`) and an MCP server at `/mcp` for provisioning + email debugging. Unified `api_keys` table (schema v4) also fixes the destructive key rotation by allowing multiple keys per app. Spec: `docs/superpowers/specs/2026-07-26-management-keys-mcp-design.md` (implemented and code-reviewed; release cut pending — see NEXT.md)
-- [ ] CSV/JSON search export
-- [ ] Per-app "disable degradation" override — needs a design decision: the retention engine treats a per-app `0`/NULL as "inherit global", so an app cannot opt out of a globally enabled degradation schedule (see NEXT.md Known Issues)
-- [x] ✅ CSRF protection for session-authenticated UI form POSTs (settings, rename, purge, key rotation) — acceptable for single-admin self-hosted use today; required before multi-user auth lands (shipped in 0.20.0 cycle — CSRF tokens on all session POST handlers)
-- [ ] Prometheus metrics endpoint
-- [ ] Multi-user auth with roles
-- [ ] WordPress plugin with settings page
-- [ ] Postgres support as alternative to SQLite
-- [ ] STARTTLS support for SMTP ingest
-- [ ] Notification alerts ("App X hasn't sent email in 24 hours")
-- [ ] Privacy filters: opt-in redaction of personal data before storage (see NEXT.md → UX feedback batch)
-- [ ] Email health insights: duplicates, quiet apps, bounce rate, missing unsubscribe/footer details (see NEXT.md)
-- [ ] App setup check: first-email status plus optional SPF/DKIM/DMARC lookup (see NEXT.md)
+- [x] CSRF protection for session-authenticated UI form POSTs (0.20.0)
+- [x] CSV/JSON search export, with date filters (0.23.0-dev)
+- [x] Per-app "never degrade" setting (0.23.0-dev)
+- [x] Prometheus metrics endpoint (0.23.0-dev)
+- [x] Users with roles: viewer and admin (0.23.0-dev)
+- [x] WordPress plugin with settings page (0.23.0-dev; not yet tried inside WordPress, see NEXT.md)
+- [x] STARTTLS support for SMTP ingest (0.23.0-dev)
+- [x] Alerts when an app stops sending (0.23.0-dev)
+- [x] Privacy filters: opt-in redaction before storage (0.23.0-dev)
+- [x] Email health insights: failures, duplicates, quiet apps, missing plain text or unsubscribe link (0.23.0-dev)
+- [x] App setup check: first-email status and a domain lookup on request (0.23.0-dev)
+- [x] Optional open and click records from provider webhooks (0.23.0-dev)
+- [x] No third-party scripts or styles in the admin UI (0.23.0-dev)
+- [ ] Postgres as an alternative to SQLite. Recommended: drop it, see NEXT.md

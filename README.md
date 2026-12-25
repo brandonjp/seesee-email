@@ -72,7 +72,7 @@ curl -X POST http://localhost:8080/api/v1/log \
   }'
 ```
 
-See [examples/](examples/) for PHP/WordPress, Python, Node.js, and cURL integration snippets.
+See [examples/](examples/) for PHP/WordPress, Python, Node.js, and cURL integration snippets, and [integrations/wordpress/](integrations/wordpress/seesee-email-log/) for a WordPress plugin with a settings page.
 
 ## Management API keys
 
@@ -99,12 +99,17 @@ See the [MCP Server guide](https://seesee.email/guides/mcp-server/) for the full
 ## Features
 
 - **REST API** — `POST /api/v1/log` from any language
-- **SMTP Ingest** — Point your app's SMTP at SeeSee on port 2525
+- **SMTP Ingest** — Point your app's SMTP at SeeSee on port 2525, with optional STARTTLS
 - **Full-Text Search** — SQLite FTS5 across subject, body, addresses
 - **Multi-App** — One instance serves all your applications
 - **Web UI** — Dashboard, email list, detail view with HTML preview
 - **Configurable Retention** — Max count, max age, storage cap per app
 - **Body Storage Modes** — Full, text-only, or preview-only per app
+- **Users with Roles** — Viewers read, admins manage
+- **Export** — Any search as CSV or JSON
+- **Insights and Alerts** — Failure spikes, duplicates, and apps that went quiet
+- **Privacy Options** — Redaction before storage; open and click records are off unless you turn them on
+- **Metrics** — Prometheus endpoint at `/metrics`
 - **Dark/Light Mode** — System preference with manual toggle
 - **Single Container** — Docker, no external dependencies
 

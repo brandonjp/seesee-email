@@ -6,6 +6,8 @@ on:
     tags: ['v*']
   pull_request:
     branches: [main]
+  # For commits pushed with [skip ci]: gh workflow run build.yml --ref main
+  workflow_dispatch:
 
 jobs:
   test:

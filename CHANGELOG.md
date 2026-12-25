@@ -27,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 > behaviour and a raised dependency floor.
 
 ### Added
+- **Users with roles.** Add people under Settings → Users as `viewer` (reads and exports everything, changes nothing) or `admin`. The account in the environment variables stays the owner and cannot be locked out. A changed role or password, or a deleted user, takes effect on the next request (v0.23.0-dev)
 - **Prometheus metrics** at `GET /metrics`: stored email by app and status, when each app last logged one, and the database size. Needs a management key with `apps:read`, or admin auth (v0.23.0-dev)
 - **Is this app set up?** The app page shows whether email arrives and whether a key was used. **Check sending domain** looks up SPF, DKIM, DMARC, and MX when you press the button, and never by itself. New dependency: `dnspython` (v0.23.0-dev)
 - **Quiet-app alerts.** Give an app a limit in hours; when it logs nothing for that long, the dashboard says so and SeeSee posts to `SEESEE_ALERT_WEBHOOK_URL` if set. No limit, no alert (v0.23.0-dev)
@@ -41,6 +42,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A startup `WARNING` when `SEESEE_BASE_URL` is an `http://` URL on a non-local host — the one configuration mistake that has no other visible symptom (v0.20.2-dev)
 
 ### Security
+- After 10 wrong passwords in 5 minutes, further attempts from the same address get a 429, on the sign-in form and for HTTP Basic auth on the API. Open sessions and API keys are not affected (v0.23.0-dev)
 - Hostile HTML made of thousands of `<` characters could keep the server busy for minutes while a preview was made (v0.23.0-dev)
 - CSV exports (search and per-recipient) prefix cells that a spreadsheet would run as a formula with an apostrophe (v0.23.0-dev)
 - Every UI page sends a Content-Security-Policy that allows only SeeSee's own script files, forbids inline script, framing, and foreign form targets, and stops an email in the preview from sending its frame to another site. Responses also carry `X-Content-Type-Options`, `X-Frame-Options`, and `Referrer-Policy`, and pages are not stored in the browser cache (v0.23.0-dev)

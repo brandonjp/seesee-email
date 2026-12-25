@@ -4,11 +4,11 @@
 <div class="space-y-4" x-data="{ showAddForm: false, confirmRotate: null, confirmDelete: null }">
     <div class="flex items-center justify-between">
         <h1 class="text-2xl font-bold">Apps</h1>
-        <button @click="showAddForm = true"
+        {% if request.state.can_edit %}<button @click="showAddForm = true"
                 class="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-contrast hover:bg-accent/90 active:bg-accent/80 transition-colors">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
             Add App
-        </button>
+        </button>{% endif %}
     </div>
 
     <!-- Credentials alert (shown after creation) -->
@@ -90,6 +90,7 @@
     </div>
     {% endif %}
 
+    {% if request.state.can_edit %}
     <!-- Add app modal -->
     <div x-show="showAddForm" x-transition class="fixed inset-0 z-50 flex items-center justify-center p-4" style="display: none;">
         <div class="fixed inset-0 bg-black/50" @click="showAddForm = false"></div>
@@ -169,6 +170,7 @@
     </div>
 
     <!-- App list -->
+    {% endif %}
     {% if apps %}
     <div class="rounded-xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 overflow-hidden">
         <div class="overflow-x-auto">
@@ -208,16 +210,16 @@
                             {% endif %}
                         </td>
                         <td class="px-4 py-3 text-right" data-no-row-nav>
-                            <button @click="confirmRotate = '{{ app.id }}'"
+                            {% if request.state.can_edit %}<button @click="confirmRotate = '{{ app.id }}'"
                                     class="p-2 -m-2 text-gray-500 dark:text-gray-400 hover:text-accent active:text-accent transition-colors rounded-lg"
                                     aria-label="Rotate API key" title="Rotate API key">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
-                            </button>
-                            <button @click="confirmDelete = '{{ app.id }}'"
+                            </button>{% endif %}
+                            {% if request.state.can_edit %}<button @click="confirmDelete = '{{ app.id }}'"
                                     class="p-2 -m-2 text-gray-500 dark:text-gray-400 hover:text-red-500 active:text-red-500 transition-colors ml-1 rounded-lg"
                                     aria-label="Delete app" title="Delete app">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
-                            </button>
+                            </button>{% endif %}
                         </td>
                     </tr>
                     {% endfor %}
@@ -231,11 +233,11 @@
         <svg class="mx-auto w-12 h-12 text-gray-300 dark:text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
         <h2 class="mt-4 text-lg font-semibold">No apps yet</h2>
         <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">Register your first app to get API keys and start logging emails.</p>
-        <button @click="showAddForm = true"
+        {% if request.state.can_edit %}<button @click="showAddForm = true"
                 class="mt-4 inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-contrast hover:bg-accent/90 active:bg-accent/80 transition-colors">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
             Create your first app
-        </button>
+        </button>{% endif %}
     </div>
     {% endif %}
 </div>

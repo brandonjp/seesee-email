@@ -19,6 +19,7 @@ from seesee.retention import start_retention_scheduler, stop_retention_scheduler
 from seesee.routes import admin, apps, emails, export, ingest, metrics, stats, ui, webhooks
 from seesee.security_headers import SecurityHeadersMiddleware
 from seesee.smtp_server import start_smtp_server, stop_smtp_server
+from seesee.throttle import PasswordThrottleMiddleware
 
 logger = logging.getLogger("seesee")
 
@@ -158,6 +159,7 @@ class _MCPPathRewrite:
 
 
 app.add_middleware(_MCPPathRewrite)
+app.add_middleware(PasswordThrottleMiddleware)
 app.add_middleware(SecurityHeadersMiddleware)
 
 

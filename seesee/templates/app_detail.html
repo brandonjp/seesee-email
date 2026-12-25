@@ -42,11 +42,11 @@
             <div class="min-w-0">
                 <div class="flex items-center gap-2">
                     <h1 x-show="!editingName" class="text-xl font-bold break-words">{{ app.name }}</h1>
-                    <button x-show="!editingName" @click="editingName = true; $nextTick(() => $refs.nameInput.focus())"
+                    {% if request.state.can_edit %}<button x-show="!editingName" @click="editingName = true; $nextTick(() => $refs.nameInput.focus())"
                             class="p-1 text-gray-400 hover:text-accent active:text-accent transition-colors rounded" aria-label="Edit name" title="Edit name">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
-                    </button>
-                    <form x-show="editingName" x-cloak action="/apps/{{ app.id }}/rename" method="post" class="flex items-center gap-2" @keydown.escape="editingName = false">
+                    </button>{% endif %}
+                    {% if request.state.can_edit %}<form x-show="editingName" x-cloak action="/apps/{{ app.id }}/rename" method="post" class="flex items-center gap-2" @keydown.escape="editingName = false">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token_for(request) }}">
                         <input x-ref="nameInput" type="text" name="name" x-model="newName" required
                                class="text-xl font-bold bg-transparent border-b-2 border-accent focus:outline-none px-0 py-0 w-auto min-w-[200px]">
@@ -57,7 +57,7 @@
                                 class="p-1 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors" aria-label="Cancel" title="Cancel">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
                         </button>
-                    </form>
+                    </form>{% endif %}
                 </div>
                 <div class="mt-2 flex flex-wrap items-center gap-2">
                     <code class="text-xs bg-gray-100 dark:bg-gray-700 px-2 py-0.5 rounded">{{ app.slug }}</code>
@@ -118,7 +118,7 @@
                 <p class="mt-2 text-sm"><strong class="font-medium">Waiting for the first email.</strong> No key of this app has been used yet. Put the key in your app with one of the snippets below, then send an email.</p>
                 {% endif %}
             </div>
-            {% if app.email_count %}
+            {% if app.email_count and request.state.can_edit %}
             <a href="/apps/{{ app.id }}/domain" class="inline-flex items-center rounded-lg border border-gray-300 dark:border-gray-600 px-4 py-2 text-sm font-medium hover:bg-gray-50 active:bg-gray-100 dark:hover:bg-gray-700 dark:active:bg-gray-700 transition-colors">Check sending domain</a>
             {% endif %}
         </div>
@@ -300,12 +300,12 @@ echo $response;</code></pre>
          x-data="{ editingSettings: false }">
         <div class="flex items-center justify-between mb-4">
             <h2 class="text-sm font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Settings</h2>
-            <button x-show="!editingSettings" @click="editingSettings = true"
+            {% if request.state.can_edit %}<button x-show="!editingSettings" @click="editingSettings = true"
                     class="inline-flex items-center gap-1.5 text-sm font-medium text-accent hover:text-accent/80 active:text-accent/70 transition-colors"
                     aria-label="Edit settings" title="Edit settings">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
                 Edit
-            </button>
+            </button>{% endif %}
         </div>
 
         <!-- Read mode -->
@@ -345,7 +345,7 @@ echo $response;</code></pre>
         </dl>
 
         <!-- Edit mode -->
-        <form x-show="editingSettings" x-cloak action="/apps/{{ app.id }}/settings" method="post"
+        {% if request.state.can_edit %}<form x-show="editingSettings" x-cloak action="/apps/{{ app.id }}/settings" method="post"
               class="space-y-4" @keydown.escape="editingSettings = false">
             <input type="hidden" name="csrf_token" value="{{ csrf_token_for(request) }}">
             <div>
@@ -444,7 +444,7 @@ echo $response;</code></pre>
                 <button type="submit"
                         class="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-contrast hover:bg-accent/90 active:bg-accent/80 transition-colors">Save Settings</button>
             </div>
-        </form>
+        </form>{% endif %}
     </div>
 
     <!-- API Keys -->
@@ -498,10 +498,10 @@ echo $response;</code></pre>
                         <td class="py-2 pr-3 text-gray-500 dark:text-gray-400">{{ key.last_used_at | display_dt if key.last_used_at else 'Never' }}</td>
                         <td class="py-2 pr-3 text-gray-500 dark:text-gray-400">{{ key.expires_at | display_dt if key.expires_at else 'Never' }}</td>
                         <td class="py-2 pr-3 text-right">
-                            {% if key.revoked_at %}
-                            <span class="inline-flex items-center rounded-full bg-gray-100 dark:bg-gray-700 px-2 py-0.5 text-xs font-medium text-gray-500 dark:text-gray-400">revoked</span>
+                            {% if key.revoked_at or not request.state.can_edit %}
+                            <span class="inline-flex items-center rounded-full bg-gray-100 dark:bg-gray-700 px-2 py-0.5 text-xs font-medium text-gray-500 dark:text-gray-400">{{ "revoked" if key.revoked_at else "active" }}</span>
                             {% else %}
-                            <form action="/apps/{{ app.id }}/keys/{{ key.id }}/revoke" method="post" class="inline">
+                            <form action="/apps/{{ app.id }}/keys/{{ key.id }}/revoke" method="post" class="inline" data-confirm="Revoke the key “{{ key.label }}”? Anything that uses it stops working at once.">
                                 <input type="hidden" name="csrf_token" value="{{ csrf_token_for(request) }}">
                                 <button type="submit" class="text-xs font-medium text-red-600 dark:text-red-400 hover:underline">Revoke</button>
                             </form>
@@ -517,7 +517,7 @@ echo $response;</code></pre>
             </table>
         </div>
 
-        <form action="/apps/{{ app.id }}/keys" method="post" class="space-y-4 border-t border-gray-200 dark:border-gray-700 pt-4">
+        {% if request.state.can_edit %}<form action="/apps/{{ app.id }}/keys" method="post" class="space-y-4 border-t border-gray-200 dark:border-gray-700 pt-4">
             <input type="hidden" name="csrf_token" value="{{ csrf_token_for(request) }}">
             <div>
                 <label class="block text-sm font-medium mb-1">Label</label>
@@ -550,9 +550,10 @@ echo $response;</code></pre>
                 <button type="submit"
                         class="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-contrast hover:bg-accent/90 active:bg-accent/80 transition-colors">Create Key</button>
             </div>
-        </form>
+        </form>{% endif %}
     </div>
 
+    {% if request.state.can_edit %}
     <!-- Actions -->
     <div class="rounded-xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-5">
         <h2 class="text-sm font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-4">Actions</h2>
@@ -566,7 +567,7 @@ echo $response;</code></pre>
                 <p class="mt-1 text-xs text-gray-400 dark:text-gray-500">Prefer minting a second key above, deploying it, then revoking the old one — zero-downtime rotation.</p>
             </div>
             {% if has_tracking %}
-            <form action="/apps/{{ app.id }}/tracking/clear" method="post">
+            <form action="/apps/{{ app.id }}/tracking/clear" method="post" data-confirm="Delete every open and click record of this app? The emails stay.">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token_for(request) }}">
                 <button type="submit" class="inline-flex items-center gap-2 rounded-lg border border-red-300 dark:border-red-700 px-4 py-2 text-sm font-medium text-red-600 dark:text-red-400 hover:bg-red-50 active:bg-red-100 dark:hover:bg-red-900/20 dark:active:bg-red-900/30 transition-colors">Delete open and click records</button>
             </form>
@@ -637,6 +638,7 @@ echo $response;</code></pre>
             </div>
         </div>
     </div>
+    {% endif %}
 </div>
 {% endif %}
 {% endblock %}

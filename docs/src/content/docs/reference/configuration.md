@@ -99,6 +99,21 @@ Set `SEESEE_SECRET_KEY` to a unique random string in production. If not set, it 
 | `SEESEE_THEME` | string | `system` | Default theme: `light`, `dark`, or `system` (follows OS preference) |
 | `SEESEE_DISPLAY_TIMEZONE` | string | `UTC` | IANA timezone string for admin date display (e.g. `America/Chicago`, `Europe/London`). Controls how dates appear in admin views only — does **not** affect storage (always UTC) or API responses (always UTC ISO 8601) |
 
+## Users and roles
+
+`SEESEE_ADMIN_USERNAME` and `SEESEE_ADMIN_PASSWORD` are the owner account. The owner can add people under **Settings → Users**:
+
+| Role | Can do |
+|------|--------|
+| **viewer** | Read and export everything: emails, apps, settings. Cannot change, delete, or create anything |
+| **admin** | Everything the owner can do in the web UI, including adding users |
+
+- A viewer sees every app's email. There is no per-app access for people; use an app's API key for that.
+- Only the owner's password works for HTTP Basic auth on the API. Other people use management keys for scripts.
+- Changing a role, a password, or deleting a user takes effect on that person's next click.
+- The owner's password cannot be changed in the UI, and no other user can lock the owner out.
+- After 10 wrong passwords in 5 minutes, further attempts from the same address are refused until the 5 minutes are over. This covers the sign-in form and HTTP Basic auth. Open sessions and API keys keep working. If the reverse proxy is not trusted (`SEESEE_FORWARDED_ALLOW_IPS`), everybody behind it shares one limit.
+
 ## Privacy
 
 | Variable | Type | Default | Description |

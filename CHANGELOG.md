@@ -27,10 +27,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 > behaviour and a raised dependency floor.
 
 ### Added
+- **Export a search as CSV or JSON.** The email list has export buttons that download every match, bodies included, not just the page on screen. The list also gained from/to date filters, in your display timezone, which apply to export and bulk delete too (v0.23.0-dev)
 - `SEESEE_FORWARDED_ALLOW_IPS` — which client IPs may set `X-Forwarded-Proto` / `X-Forwarded-For`, passed through to uvicorn's `forwarded_allow_ips`. Needed because uvicorn's own default of `127.0.0.1` never matches a reverse proxy running in a separate container (Coolify, Compose, Kubernetes all connect from a private network address), so the forwarded scheme was being dropped. Defaults to the private ranges a containerized proxy connects from — see Security below (v0.20.2-dev, default narrowed in v0.21.0-dev)
 - A startup `WARNING` when `SEESEE_BASE_URL` is an `http://` URL on a non-local host — the one configuration mistake that has no other visible symptom (v0.20.2-dev)
 
 ### Security
+- CSV exports (search and per-recipient) prefix cells that a spreadsheet would run as a formula with an apostrophe (v0.23.0-dev)
 - Every UI page sends a Content-Security-Policy that allows only SeeSee's own script files, forbids inline script, framing, and foreign form targets, and stops an email in the preview from sending its frame to another site. Responses also carry `X-Content-Type-Options`, `X-Frame-Options`, and `Referrer-Policy`, and pages are not stored in the browser cache (v0.23.0-dev)
 - **Rotating a key from the web UI now revokes the old key.** The UI replaced the legacy column but left the old row in `api_keys` active, so the old key kept working although the dialog says it stops immediately. The REST route was not affected. **If you ever rotated a key in the UI, open that app and revoke older `default` keys you no longer use** (v0.23.0-dev)
 - **Text from a logged email can no longer run script in the admin UI.** Copy buttons and the app rename form put stored values (addresses, reply-to, provider, app name) inside inline JavaScript, where HTML escaping does not help: a reply-to such as `x'-alert(1)-'` ran when the copy button was clicked. Stored values now travel in `data-*` attributes only, and tests render hostile values on every page (v0.23.0-dev)
@@ -46,6 +48,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`uvicorn[standard]` floor raised from `>=0.30.0` to `>=0.31.0`.** CIDR notation in `forwarded_allow_ips` only works from 0.31; 0.30.x compares trusted hosts as plain strings, so the new private-range default would have matched nothing and silently reintroduced the insecure-cookie bug it exists to prevent (v0.21.0-dev)
 
 ### Fixed
+- `date_to=YYYY-MM-DD` includes that day; it used to stop at midnight, before any of that day's email. An unreadable date on `GET` or `DELETE /api/v1/emails` is a 422 instead of a string comparison. Paging and sorting links keep a search containing `&` or `=` (v0.23.0-dev)
 - Deleting an app from the web UI failed with a 500 when the app had any API key, and apps created in the UI showed "No keys yet" until the first request. The UI and the REST API now share one implementation of create, rotate, and delete (v0.23.0-dev)
 - **Accent colors, themes, and the dark/light toggle now work.** `base.html` set `tailwind.config` before the Tailwind script had loaded, so every page threw `tailwind is not defined` and the config was dropped. Primary buttons rendered as plain text, the volume chart's bars were transparent, and theme choices were saved but never shown (v0.22.0-dev)
 - Links in the email preview open in a new tab instead of failing inside the frame. Scripts in the preview are still blocked, links do not send a referrer, only web, mail, and phone links are clickable, and the preview URL now carries the same sandbox when opened directly (v0.22.0-dev)

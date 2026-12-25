@@ -3,6 +3,7 @@
 import csv
 import io
 import json
+from collections.abc import AsyncGenerator
 from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
@@ -13,6 +14,8 @@ from seesee.dependencies import require_admin
 from seesee.models import ExportEmail, ExportResponse
 
 router = APIRouter(prefix="/api/v1", tags=["export"])
+
+_EXPORT_BATCH = 200
 
 _EXPORT_COLS = (
     "id, app_id, to_addresses, from_address, subject, body_preview, "
@@ -74,14 +77,21 @@ def _wants_csv(request: Request, format_param: str | None) -> bool:
     return "text/csv" in accept
 
 
-def _build_csv(recipient: str, emails: list[ExportEmail]) -> str:
-    """Build a CSV string from export emails."""
+def _csv_cell(value: str) -> str:
+    """Defuse a cell a spreadsheet would run as a formula. Email content is untrusted."""
+    return f"'{value}" if value.startswith(("=", "+", "-", "@", "\t", "\r")) else value
+
+
+def _csv_rows(emails: list[ExportEmail], header: bool = True) -> str:
+    """Build CSV text from export emails."""
     output = io.StringIO()
     writer = csv.writer(output)
-    writer.writerow(_CSV_COLUMNS)
+    if header:
+        writer.writerow(_CSV_COLUMNS)
     for email in emails:
         writer.writerow(
-            [
+            _csv_cell(cell)
+            for cell in [
                 email.id,
                 email.app_id,
                 json.dumps(email.to_addresses),
@@ -99,6 +109,44 @@ def _build_csv(recipient: str, emails: list[ExportEmail]) -> str:
             ]
         )
     return output.getvalue()
+
+
+async def stream_search_export(
+    db, where_clause: str, params: list[str], order_by: str, as_csv: bool
+) -> AsyncGenerator[str, None]:
+    """Yield the emails matching a prepared WHERE clause as one CSV or JSON document.
+
+    Ids are read first and bodies in batches, so a large export neither holds every
+    body in memory nor shifts while new email arrives.
+    """
+    cursor = await db.execute(
+        f"SELECT id FROM emails {where_clause} ORDER BY {order_by}",  # noqa: S608
+        params,
+    )
+    ids = [row["id"] for row in await cursor.fetchall()]
+    if as_csv:
+        yield _csv_rows([])
+    else:
+        exported_at = json.dumps(datetime.now(UTC).isoformat())
+        yield f'{{"total": {len(ids)}, "exported_at": {exported_at}, "emails": ['
+    first = True
+    for start in range(0, len(ids), _EXPORT_BATCH):
+        batch = ids[start : start + _EXPORT_BATCH]
+        placeholders = ",".join("?" for _ in batch)
+        cursor = await db.execute(
+            f"SELECT {_EXPORT_COLS} FROM emails WHERE id IN ({placeholders})",  # noqa: S608
+            batch,
+        )
+        by_id = {row["id"]: _row_to_export_email(dict(row)) for row in await cursor.fetchall()}
+        emails = [by_id[email_id] for email_id in batch if email_id in by_id]
+        if as_csv:
+            yield _csv_rows(emails, header=False)
+            continue
+        for email in emails:
+            yield ("" if first else ",") + email.model_dump_json()
+            first = False
+    if not as_csv:
+        yield "]}"
 
 
 @router.get(
@@ -148,7 +196,7 @@ async def export_recipient_data(
     emails = [_row_to_export_email(dict(row)) for row in rows]
 
     if _wants_csv(request, format):
-        csv_content = _build_csv(recipient, emails)
+        csv_content = _csv_rows(emails)
         return StreamingResponse(
             iter([csv_content]),
             media_type="text/csv",

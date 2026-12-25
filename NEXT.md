@@ -21,6 +21,8 @@ The live instance runs `0.22.0-dev`. It misses two security fixes (stored text c
 4. **Check:** `/api/v1/health` reports `0.23.0-dev`; sign in; open one email; an existing app logs an email over REST and, if used, SMTP.
 5. **Revoke old keys:** on each app's page, revoke `default` keys you no longer use. Look at "Last used" first. Keys rotated in the UI before this version still work until you do.
 
+6. **Publish the docs site:** `gh workflow run docs.yml --ref main`. The pages in `docs/` changed (the privacy page above all), but the site still shows the old text. The site was not built locally after these edits.
+
 **Way back:** set the image tag to `018528e` (the last `0.22.0-dev` image) and redeploy. No restore is needed: the database only gained tables and columns. Checked on 2026-12-25: `0.22.0-dev` starts on a migrated database, reads it, and logs new email. Restore `before-0.23.db` only if the database itself is damaged; that loses email logged since the backup.
 
 **Nothing changes by itself.** Tracking, redaction, alerts, TLS, and extra users are all off until somebody turns them on.

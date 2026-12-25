@@ -107,6 +107,14 @@ Set `SEESEE_SECRET_KEY` to a unique random string in production. If not set, it 
 
 An app can add kinds to this list but not take any away. SeeSee refuses to start on a kind it does not know. See [Redaction before storage](/about/privacy/#redaction-before-storage).
 
+## Alerts
+
+| Variable | Type | Default | Description |
+|----------|------|---------|-------------|
+| `SEESEE_ALERT_WEBHOOK_URL` | string | *(empty)* | Where to POST an alert when an app goes quiet. The JSON has `text` (Slack reads it as is), `event`, `app_id`, `app_name`, `last_email_at`, and `url` |
+
+There are no alerts until an app gets a limit: **Alert when quiet for (hours)** in its settings, or `quiet_alert_hours` over the API. The check runs with the retention cleanup, every 60 minutes by default. Each quiet spell gives one alert; a failed delivery is tried again at the next check.
+
 ## Webhook Secrets
 
 Optional secrets for verifying webhook payloads from email providers. If not set, signature verification is skipped (a warning is logged).

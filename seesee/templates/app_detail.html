@@ -105,6 +105,25 @@
         </div>
     </div>
 
+    <!-- Connection -->
+    <section class="rounded-xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-5" aria-labelledby="connection-heading">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="min-w-0">
+                <h2 id="connection-heading" class="text-sm font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Connection</h2>
+                {% if app.last_activity_at %}
+                <p class="mt-2 text-sm"><strong class="font-medium">Receiving email.</strong> Last received <span data-timestamp="{{ app.last_activity_at }}">{{ app.last_activity_at | display_dt }}</span>.</p>
+                {% elif last_key_use %}
+                <p class="mt-2 text-sm"><strong class="font-medium">Waiting for the first email.</strong> A key was used <span data-timestamp="{{ last_key_use }}">{{ last_key_use | display_dt }}</span>, so the app can sign in, but nothing was logged. Check the request against the snippets below.</p>
+                {% else %}
+                <p class="mt-2 text-sm"><strong class="font-medium">Waiting for the first email.</strong> No key of this app has been used yet. Put the key in your app with one of the snippets below, then send an email.</p>
+                {% endif %}
+            </div>
+            {% if app.email_count %}
+            <a href="/apps/{{ app.id }}/domain" class="inline-flex items-center rounded-lg border border-gray-300 dark:border-gray-600 px-4 py-2 text-sm font-medium hover:bg-gray-50 active:bg-gray-100 dark:hover:bg-gray-700 dark:active:bg-gray-700 transition-colors">Check sending domain</a>
+            {% endif %}
+        </div>
+    </section>
+
     <!-- Integration snippets -->
     <div class="rounded-xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700">
         <div class="px-5 pt-4 pb-0">
@@ -312,6 +331,10 @@ echo $response;</code></pre>
                 <dd class="mt-0.5 font-medium">{% if app.retention_degrade_to_preview_days == -1 %}Never{% elif app.retention_degrade_to_preview_days %}{{ app.retention_degrade_to_preview_days }}{% else %}<span class="text-gray-400 dark:text-gray-500">System default</span>{% endif %}</dd>
             </div>
             <div>
+                <dt class="text-gray-500 dark:text-gray-400">Alert when quiet</dt>
+                <dd class="mt-0.5 font-medium">{% if app.quiet_alert_hours %}After {{ app.quiet_alert_hours }} hour{{ '' if app.quiet_alert_hours == 1 else 's' }}{% else %}Off{% endif %}</dd>
+            </div>
+            <div>
                 <dt class="text-gray-500 dark:text-gray-400">Personal data removed</dt>
                 <dd class="mt-0.5 font-medium">{{ (app.redact + redact_global) | unique | join(', ') or 'None' }}</dd>
             </div>
@@ -375,6 +398,19 @@ echo $response;</code></pre>
                 </div>
             </div>
             <p class="text-xs text-gray-400 dark:text-gray-500">Leave a field blank (or enter 0) to use the system default. When an override and a system default are both set, the stricter (smaller) value wins. "Never" keeps this app's bodies even when a system default is set.</p>
+
+            <div class="border-t border-gray-200 dark:border-gray-700 pt-4 grid gap-3 sm:grid-cols-2">
+                <div>
+                    <label for="quiet-alert-hours" class="block text-sm font-medium mb-1">Alert when quiet for (hours)</label>
+                    <input id="quiet-alert-hours" type="number" min="0" max="8760" step="1" name="quiet_alert_hours" value="{{ app.quiet_alert_hours or '' }}" placeholder="Off"
+                           class="block w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 px-3 py-2 text-sm focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent">
+                    <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Shown on the dashboard{% if alerts_ready %} and sent to your alert webhook{% else %}. Set <code>SEESEE_ALERT_WEBHOOK_URL</code> to be told elsewhere too{% endif %}.</p>
+                </div>
+                <label class="flex items-start gap-2 text-sm">
+                    <input type="checkbox" name="check_unsubscribe" value="1" {% if app.check_unsubscribe %}checked{% endif %} class="mt-0.5 h-4 w-4 accent-accent">
+                    <span><span class="font-medium">This app sends newsletters or marketing</span><span class="block mt-1 text-xs text-gray-500 dark:text-gray-400">The dashboard points out email without an unsubscribe link (English wording only).</span></span>
+                </label>
+            </div>
 
             <fieldset class="border-t border-gray-200 dark:border-gray-700 pt-4 space-y-2">
                 <legend class="text-sm font-medium">Remove personal data before storing</legend>

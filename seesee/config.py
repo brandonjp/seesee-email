@@ -102,6 +102,10 @@ class SeeSeeSettings(BaseSettings):
     webhook_secret_resend: str = ""
     webhook_secret_sendgrid: str = ""
 
+    # Where to POST an alert when an app goes quiet (Slack-compatible JSON). Each app
+    # sets its own time limit; without one there are no alerts.
+    alert_webhook_url: str = ""
+
     # Logging
     log_level: str = "info"
 

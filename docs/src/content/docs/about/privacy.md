@@ -125,7 +125,7 @@ SeeSee automatically deletes old data based on configurable retention rules:
 All data is stored locally on your server:
 
 - **Database:** Single SQLite file at the configured `SEESEE_DB_PATH` (default `/data/seesee.db`)
-- **No cloud services** — SeeSee makes no outbound connections
+- **No cloud services** — SeeSee makes no outbound connections, except two you ask for: a DNS lookup when you press the button on an app's **Check sending domain** page, and a POST to `SEESEE_ALERT_WEBHOOK_URL` if you set it (app name and time, never an address or a subject)
 - **No telemetry** — no usage data is sent anywhere
 - **No CDN in the admin UI** — its scripts and styles ship with SeeSee. Two exceptions: the API docs page at `/docs` loads Swagger UI from a public CDN, and an email preview loads the remote images that email contains
 

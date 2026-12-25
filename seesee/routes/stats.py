@@ -2,6 +2,7 @@
 
 from fastapi import APIRouter, Depends
 
+from seesee import insights
 from seesee.database import get_db
 from seesee.dependencies import require_admin
 from seesee.models import DashboardStats
@@ -73,3 +74,9 @@ async def get_stats() -> DashboardStats:
         by_status=by_status,
         by_app=by_app,
     )
+
+
+@router.get("/insights", dependencies=[Depends(require_admin)])
+async def get_insights() -> dict:
+    """Return what needs attention: failures, quiet apps, duplicates, missing parts."""
+    return {"window_days": insights.WINDOW_DAYS, "insights": await insights.find()}

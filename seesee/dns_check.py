@@ -47,6 +47,9 @@ async def _spf(domain: str) -> dict:
     found = [r for r in await _lookup(domain, "TXT") if r.lower().startswith("v=spf1")]
     if len(found) > 1:
         return _row("SPF", "problem", "More than one SPF record. Receivers ignore them all.", found)
+    if found and re.fullmatch(r"v=spf1\s+-all", found[0].strip(), re.IGNORECASE):
+        text = "The record says that nobody sends email from this domain."
+        return _row("SPF", "problem", text, found)
     if found:
         return _row("SPF", "ok", "Found.", found)
     text = "No SPF record on this domain. Some services use a subdomain of their own for it."
@@ -57,6 +60,9 @@ async def _dkim(domain: str, selector: str) -> dict:
     names = [selector] if selector else list(_COMMON_SELECTORS)
     answers = await asyncio.gather(*(_lookup(f"{n}._domainkey.{domain}", "TXT") for n in names))
     for name, records in zip(names, answers, strict=True):
+        if records and all(re.search(r"\bp=\s*(;|$)", record) for record in records):
+            text = f"The key for selector “{name}” was withdrawn: the record holds no key."
+            return _row("DKIM", "problem", text, records)
         if records:
             return _row("DKIM", "ok", f"Found for selector “{name}”.", records)
     if selector:
@@ -79,6 +85,9 @@ async def _dmarc(domain: str) -> dict:
 
 async def _mx(domain: str) -> dict:
     records = await _lookup(domain, "MX")
+    if records and all(record.split()[-1] == "." for record in records):
+        text = "This domain says that it receives no email, so replies and bounces are lost."
+        return _row("MX", "note", text, records)
     if records:
         return _row("MX", "ok", "This domain can receive replies and bounces.", records)
     return _row("MX", "note", "No MX record, so replies to this domain are not delivered.")

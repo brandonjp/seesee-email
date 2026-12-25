@@ -13,6 +13,10 @@
             <p class="mt-2 text-sm text-gray-500 dark:text-gray-400 max-w-lg mx-auto">
                 Get started in 3 steps: create an app, get your API key, and log your first email.
             </p>
+            {% if request.state.can_edit %}
+            <a href="/apps" class="mt-4 inline-flex items-center rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-contrast hover:bg-accent/90 active:bg-accent/80 transition-colors">Create an app here</a>
+            <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">Or do it from a terminal:</p>
+            {% endif %}
         </div>
 
         <div class="mt-6 max-w-2xl mx-auto space-y-4">
@@ -153,7 +157,7 @@
         {% endif %}
     </section>
 
-    <div class="grid lg:grid-cols-2 gap-6">
+    <div class="grid lg:grid-cols-2 gap-6 *:min-w-0">
         <!-- Status breakdown -->
         <div class="rounded-xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-5">
             <h2 class="text-sm font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-4">Status Breakdown</h2>
@@ -180,7 +184,7 @@
                 {% endfor %}
             </div>
             {% else %}
-            <p class="text-sm text-gray-400">No emails logged yet.</p>
+            <p class="text-sm text-gray-500 dark:text-gray-400">No emails logged yet.</p>
             {% endif %}
         </div>
 

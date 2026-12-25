@@ -344,6 +344,10 @@
     --color-paper: 249 250 251;
 }
 
+/* Native controls (date picker, scrollbar, checkbox) follow the mode. */
+html { color-scheme: light; }
+html.dark { color-scheme: dark; }
+
 /* Bright accents are illegible as text on white, so darken them there. */
 :root:not(.dark)[data-theme="mint"] { --color-accent-text: 4 120 87; }
 :root:not(.dark)[data-theme="amber"] { --color-accent-text: 180 83 9; }
@@ -361,7 +365,8 @@
     input[type="email"],
     input[type="url"],
     input[type="tel"],
-    input[type="number"] {
+    input[type="number"],
+    input[type="date"] {
         font-size: 16px !important;
     }
 }

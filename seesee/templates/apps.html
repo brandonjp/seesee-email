@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Apps — SeeSee{% endblock %}
 {% block content %}
-<div class="space-y-4" x-data="{ showAddForm: false, confirmRotate: null, confirmDelete: null }">
+<div class="space-y-4" x-data="{ showAddForm: false, confirmRotate: null, confirmDelete: null, appName: '' }">
     <div class="flex items-center justify-between">
         <h1 class="text-2xl font-bold">Apps</h1>
         {% if request.state.can_edit %}<button @click="showAddForm = true"
@@ -41,7 +41,7 @@
                     <svg class="w-3.5 h-3.5 check-icon hidden text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
                 </button>
             </div>
-            <div class="text-xs text-gray-400 dark:text-gray-500 mt-1">Your API key is also your SMTP password.</div>
+            <div class="text-xs text-gray-500 dark:text-gray-400 mt-1">Your API key is also your SMTP password.</div>
         </div>
         <div class="pt-1 border-t border-accent/20">
             <button data-copy="{{ created_credentials.env_vars }}"
@@ -92,11 +92,11 @@
 
     {% if request.state.can_edit %}
     <!-- Add app modal -->
-    <div x-show="showAddForm" x-transition class="fixed inset-0 z-50 flex items-center justify-center p-4" style="display: none;">
+    <div x-show="showAddForm" x-dialog="showAddForm" x-transition class="fixed inset-0 z-50 flex items-center justify-center p-4" style="display: none;">
         <div class="fixed inset-0 bg-black/50" @click="showAddForm = false"></div>
         <div class="relative bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-xl w-full max-w-md p-6 space-y-4">
             <div class="flex items-center justify-between">
-                <h2 class="text-lg font-bold">Add App</h2>
+                <h2 class="text-lg font-bold break-words">Add App</h2>
                 <button @click="showAddForm = false" class="p-1 text-gray-400 hover:text-gray-600 active:text-gray-600 dark:hover:text-gray-300 dark:active:text-gray-300" aria-label="Close">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
                 </button>
@@ -104,13 +104,13 @@
             <form method="post" action="/apps" class="space-y-4" x-data="{ submitting: false }" @submit="submitting = true">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token_for(request) }}">
                 <div>
-                    <label class="block text-sm font-medium mb-1">App Name <span class="text-red-500">*</span></label>
-                    <input type="text" name="name" required placeholder="My Application"
+                    <label for="new-app-name" class="block text-sm font-medium mb-1">App name</label>
+                    <input id="new-app-name" type="text" name="name" required placeholder="My Application"
                            class="block w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 px-3 py-2 text-sm focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent">
                 </div>
                 <div>
-                    <label class="block text-sm font-medium mb-1">Body Storage Mode</label>
-                    <select name="body_storage_mode"
+                    <label for="new-app-storage" class="block text-sm font-medium mb-1">Body storage mode</label>
+                    <select id="new-app-storage" name="body_storage_mode"
                             class="block w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 px-3 py-2 text-sm">
                         <option value="full">Full (HTML + Text)</option>
                         <option value="text_only">Text Only</option>
@@ -134,10 +134,10 @@
     </div>
 
     <!-- Rotate key confirmation -->
-    <div x-show="confirmRotate" x-transition class="fixed inset-0 z-50 flex items-center justify-center p-4" style="display: none;">
+    <div x-show="confirmRotate" x-dialog="confirmRotate" x-transition class="fixed inset-0 z-50 flex items-center justify-center p-4" style="display: none;">
         <div class="fixed inset-0 bg-black/50" @click="confirmRotate = null"></div>
         <div class="relative bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-xl w-full max-w-sm p-6 space-y-4">
-            <h2 class="text-lg font-bold">Rotate API Key?</h2>
+            <h2 class="text-lg font-bold break-words">Rotate the API key of <span x-text="appName"></span>?</h2>
             <p class="text-sm text-gray-500 dark:text-gray-400">The current key will be immediately invalidated. Make sure you can update your integration before proceeding.</p>
             <div class="flex gap-3 justify-end">
                 <button @click="confirmRotate = null"
@@ -152,10 +152,10 @@
     </div>
 
     <!-- Delete app confirmation -->
-    <div x-show="confirmDelete" x-transition class="fixed inset-0 z-50 flex items-center justify-center p-4" style="display: none;">
+    <div x-show="confirmDelete" x-dialog="confirmDelete" x-transition class="fixed inset-0 z-50 flex items-center justify-center p-4" style="display: none;">
         <div class="fixed inset-0 bg-black/50" @click="confirmDelete = null"></div>
         <div class="relative bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-xl w-full max-w-sm p-6 space-y-4">
-            <h2 class="text-lg font-bold">Delete App?</h2>
+            <h2 class="text-lg font-bold break-words">Delete <span x-text="appName"></span>?</h2>
             <p class="text-sm text-gray-500 dark:text-gray-400">This will permanently delete this app and <strong>all its emails</strong>. API keys and SMTP credentials will stop working immediately. This action cannot be undone.</p>
             <div class="flex gap-3 justify-end">
                 <button @click="confirmDelete = null"
@@ -193,7 +193,7 @@
                             <a href="/apps/{{ app.id }}" class="hover:text-accent active:text-accent transition-colors" title="{{ app.name }}">{{ app.name }}</a>
                         </td>
                         <td class="px-4 py-3 text-gray-500 dark:text-gray-400 hidden sm:table-cell">
-                            <code class="text-xs bg-gray-100 dark:bg-gray-700 px-1.5 py-0.5 rounded" title="{{ app.slug }}">{{ app.slug }}</code>
+                            <code class="text-xs bg-gray-100 dark:bg-gray-700 px-1.5 py-0.5 rounded text-gray-700 dark:text-gray-300" title="{{ app.slug }}">{{ app.slug }}</code>
                         </td>
                         <td class="px-4 py-3 text-gray-500 dark:text-gray-400 capitalize hidden md:table-cell" title="{{ app.body_storage_mode | replace('_', ' ') }}">{{ app.body_storage_mode | replace('_', ' ') }}</td>
                         <td class="px-4 py-3 whitespace-nowrap" data-no-row-nav>
@@ -206,16 +206,16 @@
                             {% if app.last_activity_at %}
                             <span data-timestamp="{{ app.last_activity_at }}">{{ app.last_activity_at | display_dt }}</span>
                             {% else %}
-                            <span class="text-gray-400">Never</span>
+                            <span class="text-gray-500 dark:text-gray-400">Never</span>
                             {% endif %}
                         </td>
                         <td class="px-4 py-3 text-right" data-no-row-nav>
-                            {% if request.state.can_edit %}<button @click="confirmRotate = '{{ app.id }}'"
+                            {% if request.state.can_edit %}<button data-name="{{ app.name }}" @click="appName = $el.dataset.name; confirmRotate = '{{ app.id }}'"
                                     class="p-2 -m-2 text-gray-500 dark:text-gray-400 hover:text-accent active:text-accent transition-colors rounded-lg"
                                     aria-label="Rotate API key" title="Rotate API key">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
                             </button>{% endif %}
-                            {% if request.state.can_edit %}<button @click="confirmDelete = '{{ app.id }}'"
+                            {% if request.state.can_edit %}<button data-name="{{ app.name }}" @click="appName = $el.dataset.name; confirmDelete = '{{ app.id }}'"
                                     class="p-2 -m-2 text-gray-500 dark:text-gray-400 hover:text-red-500 active:text-red-500 transition-colors ml-1 rounded-lg"
                                     aria-label="Delete app" title="Delete app">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>

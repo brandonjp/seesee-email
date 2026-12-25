@@ -48,7 +48,7 @@
                     </button>{% endif %}
                     {% if request.state.can_edit %}<form x-show="editingName" x-cloak action="/apps/{{ app.id }}/rename" method="post" class="flex items-center gap-2" @keydown.escape="editingName = false">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token_for(request) }}">
-                        <input x-ref="nameInput" type="text" name="name" x-model="newName" required
+                        <input x-ref="nameInput" aria-label="App name" type="text" name="name" x-model="newName" required
                                class="text-xl font-bold bg-transparent border-b-2 border-accent focus:outline-none px-0 py-0 w-auto min-w-[200px]">
                         <button type="submit" class="p-1 text-accent hover:text-accent/80 transition-colors" aria-label="Save" title="Save">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
@@ -76,7 +76,7 @@
         <a href="/emails?app_id={{ app.id }}" class="rounded-xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-4 block hover:border-accent dark:hover:border-accent transition-colors group">
             <p class="text-sm text-gray-500 dark:text-gray-400">Total Emails</p>
             <p class="mt-1 text-2xl font-bold">{{ app.email_count }}</p>
-            <p class="mt-1 text-xs text-gray-400 group-hover:text-accent transition-colors">View emails &rarr;</p>
+            <p class="mt-1 text-xs text-gray-500 dark:text-gray-400 group-hover:text-accent transition-colors">View emails &rarr;</p>
         </a>
         {% for status, count in app.by_status.items() %}
         <a href="/emails?app_id={{ app.id }}&status={{ status | urlencode }}" title="View {{ status }} emails" class="block hover:border-accent dark:hover:border-accent transition-colors rounded-xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-4">
@@ -87,6 +87,8 @@
                 <span class="w-2 h-2 rounded-full bg-red-500"></span>
                 {% elif status == 'bounced' %}
                 <span class="w-2 h-2 rounded-full bg-yellow-500"></span>
+                {% elif status == 'delivered' %}
+                <span class="w-2 h-2 rounded-full bg-accent"></span>
                 {% else %}
                 <span class="w-2 h-2 rounded-full bg-gray-400"></span>
                 {% endif %}
@@ -100,7 +102,7 @@
             {% if app.last_email_at %}
             <p class="mt-1 text-lg font-bold" data-timestamp="{{ app.last_email_at }}">{{ app.last_email_at | display_dt }}</p>
             {% else %}
-            <p class="mt-1 text-lg font-bold text-gray-400">Never</p>
+            <p class="mt-1 text-lg font-bold text-gray-500 dark:text-gray-400">Never</p>
             {% endif %}
         </div>
     </div>
@@ -131,16 +133,16 @@
         </div>
 
         <!-- Tab buttons -->
-        <div class="flex border-b border-gray-200 dark:border-gray-700 px-5 overflow-x-auto">
-            <button @click="tab = 'curl'" :class="tab === 'curl' ? 'border-accent text-accent' : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-700 active:text-gray-700 dark:hover:text-gray-300 dark:active:text-gray-300'"
+        <div class="flex flex-wrap border-b border-gray-200 dark:border-gray-700 px-2 sm:px-5">
+            <button type="button" @click="tab = 'curl'" :aria-pressed="tab === 'curl'" :class="tab === 'curl' ? 'border-accent text-accent' : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-700 active:text-gray-700 dark:hover:text-gray-300 dark:active:text-gray-300'"
                     class="px-4 py-3 text-sm font-medium border-b-2 -mb-px whitespace-nowrap transition-colors">REST API (curl)</button>
-            <button @click="tab = 'python'" :class="tab === 'python' ? 'border-accent text-accent' : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-700 active:text-gray-700 dark:hover:text-gray-300 dark:active:text-gray-300'"
+            <button type="button" @click="tab = 'python'" :aria-pressed="tab === 'python'" :class="tab === 'python' ? 'border-accent text-accent' : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-700 active:text-gray-700 dark:hover:text-gray-300 dark:active:text-gray-300'"
                     class="px-4 py-3 text-sm font-medium border-b-2 -mb-px whitespace-nowrap transition-colors">Python</button>
-            <button @click="tab = 'node'" :class="tab === 'node' ? 'border-accent text-accent' : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-700 active:text-gray-700 dark:hover:text-gray-300 dark:active:text-gray-300'"
+            <button type="button" @click="tab = 'node'" :aria-pressed="tab === 'node'" :class="tab === 'node' ? 'border-accent text-accent' : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-700 active:text-gray-700 dark:hover:text-gray-300 dark:active:text-gray-300'"
                     class="px-4 py-3 text-sm font-medium border-b-2 -mb-px whitespace-nowrap transition-colors">Node.js</button>
-            <button @click="tab = 'php'" :class="tab === 'php' ? 'border-accent text-accent' : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-700 active:text-gray-700 dark:hover:text-gray-300 dark:active:text-gray-300'"
+            <button type="button" @click="tab = 'php'" :aria-pressed="tab === 'php'" :class="tab === 'php' ? 'border-accent text-accent' : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-700 active:text-gray-700 dark:hover:text-gray-300 dark:active:text-gray-300'"
                     class="px-4 py-3 text-sm font-medium border-b-2 -mb-px whitespace-nowrap transition-colors">PHP</button>
-            <button @click="tab = 'smtp'" :class="tab === 'smtp' ? 'border-accent text-accent' : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-700 active:text-gray-700 dark:hover:text-gray-300 dark:active:text-gray-300'"
+            <button type="button" @click="tab = 'smtp'" :aria-pressed="tab === 'smtp'" :class="tab === 'smtp' ? 'border-accent text-accent' : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-700 active:text-gray-700 dark:hover:text-gray-300 dark:active:text-gray-300'"
                     class="px-4 py-3 text-sm font-medium border-b-2 -mb-px whitespace-nowrap transition-colors">SMTP Settings</button>
         </div>
 
@@ -274,7 +276,7 @@ echo $response;</code></pre>
                     </div>
                     <div class="flex gap-3 items-center">
                         <span class="text-gray-500 dark:text-gray-400 w-28 shrink-0">Password</span>
-                        <span class="text-xs text-gray-400 dark:text-gray-500 italic">Use your API key</span>
+                        <span class="text-xs text-gray-500 dark:text-gray-400 italic">Use your API key</span>
                     </div>
                     <div class="flex gap-3 items-center">
                         <span class="text-gray-500 dark:text-gray-400 w-28 shrink-0">Encryption</span>
@@ -316,19 +318,19 @@ echo $response;</code></pre>
             </div>
             <div>
                 <dt class="text-gray-500 dark:text-gray-400">Max emails kept</dt>
-                <dd class="mt-0.5 font-medium">{% if app.retention_max_count %}{{ app.retention_max_count }}{% else %}<span class="text-gray-400 dark:text-gray-500">System default</span>{% endif %}</dd>
+                <dd class="mt-0.5 font-medium">{% if app.retention_max_count %}{{ app.retention_max_count }}{% else %}<span class="text-gray-500 dark:text-gray-400">System default</span>{% endif %}</dd>
             </div>
             <div>
                 <dt class="text-gray-500 dark:text-gray-400">Max age (days)</dt>
-                <dd class="mt-0.5 font-medium">{% if app.retention_max_age_days %}{{ app.retention_max_age_days }}{% else %}<span class="text-gray-400 dark:text-gray-500">System default</span>{% endif %}</dd>
+                <dd class="mt-0.5 font-medium">{% if app.retention_max_age_days %}{{ app.retention_max_age_days }}{% else %}<span class="text-gray-500 dark:text-gray-400">System default</span>{% endif %}</dd>
             </div>
             <div>
                 <dt class="text-gray-500 dark:text-gray-400">Strip HTML to text after (days)</dt>
-                <dd class="mt-0.5 font-medium">{% if app.retention_degrade_to_text_days == -1 %}Never{% elif app.retention_degrade_to_text_days %}{{ app.retention_degrade_to_text_days }}{% else %}<span class="text-gray-400 dark:text-gray-500">System default</span>{% endif %}</dd>
+                <dd class="mt-0.5 font-medium">{% if app.retention_degrade_to_text_days == -1 %}Never{% elif app.retention_degrade_to_text_days %}{{ app.retention_degrade_to_text_days }}{% else %}<span class="text-gray-500 dark:text-gray-400">System default</span>{% endif %}</dd>
             </div>
             <div>
                 <dt class="text-gray-500 dark:text-gray-400">Reduce to preview after (days)</dt>
-                <dd class="mt-0.5 font-medium">{% if app.retention_degrade_to_preview_days == -1 %}Never{% elif app.retention_degrade_to_preview_days %}{{ app.retention_degrade_to_preview_days }}{% else %}<span class="text-gray-400 dark:text-gray-500">System default</span>{% endif %}</dd>
+                <dd class="mt-0.5 font-medium">{% if app.retention_degrade_to_preview_days == -1 %}Never{% elif app.retention_degrade_to_preview_days %}{{ app.retention_degrade_to_preview_days }}{% else %}<span class="text-gray-500 dark:text-gray-400">System default</span>{% endif %}</dd>
             </div>
             <div>
                 <dt class="text-gray-500 dark:text-gray-400">Alert when quiet</dt>
@@ -349,34 +351,34 @@ echo $response;</code></pre>
               class="space-y-4" @keydown.escape="editingSettings = false">
             <input type="hidden" name="csrf_token" value="{{ csrf_token_for(request) }}">
             <div>
-                <label class="block text-sm font-medium mb-1">Storage mode</label>
-                <select name="body_storage_mode"
+                <label for="storage-mode" class="block text-sm font-medium mb-1">Storage mode</label>
+                <select id="storage-mode" name="body_storage_mode"
                         class="block w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 px-3 py-2 text-sm focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent">
                     <option value="full" {% if app.body_storage_mode == 'full' %}selected{% endif %}>Full (HTML + Text)</option>
                     <option value="text_only" {% if app.body_storage_mode == 'text_only' %}selected{% endif %}>Text Only</option>
                     <option value="preview" {% if app.body_storage_mode == 'preview' %}selected{% endif %}>Preview Only</option>
                 </select>
-                <p class="mt-1 text-xs text-gray-400 dark:text-gray-500">Applies to future emails only — won't change emails already stored.</p>
+                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Applies to future emails only — won't change emails already stored.</p>
             </div>
 
             <div class="grid gap-3 sm:grid-cols-2">
                 <div>
-                    <label class="block text-sm font-medium mb-1">Max emails kept</label>
-                    <input type="number" min="0" step="1" name="retention_max_count"
+                    <label for="retention-max-count" class="block text-sm font-medium mb-1">Max emails kept</label>
+                    <input type="number" min="0" id="retention-max-count" step="1" name="retention_max_count"
                            value="{{ app.retention_max_count if app.retention_max_count else '' }}"
                            placeholder="Default: {{ retention_defaults.max_count }}"
                            class="block w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 px-3 py-2 text-sm focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent">
                 </div>
                 <div>
-                    <label class="block text-sm font-medium mb-1">Max age (days)</label>
-                    <input type="number" min="0" step="1" name="retention_max_age_days"
+                    <label for="retention-max-age-days" class="block text-sm font-medium mb-1">Max age (days)</label>
+                    <input type="number" min="0" id="retention-max-age-days" step="1" name="retention_max_age_days"
                            value="{{ app.retention_max_age_days if app.retention_max_age_days else '' }}"
                            placeholder="Default: {{ retention_defaults.max_age_days }}"
                            class="block w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 px-3 py-2 text-sm focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent">
                 </div>
                 <div x-data="{ never: {{ 'true' if app.retention_degrade_to_text_days == -1 else 'false' }} }">
-                    <label class="block text-sm font-medium mb-1">Strip HTML to text after (days)</label>
-                    <input type="number" min="0" step="1" name="retention_degrade_to_text_days"
+                    <label for="retention-degrade-to-text-days" class="block text-sm font-medium mb-1">Strip HTML to text after (days)</label>
+                    <input type="number" min="0" id="retention-degrade-to-text-days" step="1" name="retention_degrade_to_text_days"
                            value="{{ app.retention_degrade_to_text_days if app.retention_degrade_to_text_days and app.retention_degrade_to_text_days > 0 else '' }}" :disabled="never"
                            placeholder="Default: {{ 'off' if retention_defaults.degrade_to_text_days == 0 else retention_defaults.degrade_to_text_days }}"
                            class="block w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 px-3 py-2 text-sm disabled:opacity-50 focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent">
@@ -386,8 +388,8 @@ echo $response;</code></pre>
                     </label>
                 </div>
                 <div x-data="{ never: {{ 'true' if app.retention_degrade_to_preview_days == -1 else 'false' }} }">
-                    <label class="block text-sm font-medium mb-1">Reduce to preview after (days)</label>
-                    <input type="number" min="0" step="1" name="retention_degrade_to_preview_days"
+                    <label for="retention-degrade-to-preview-days" class="block text-sm font-medium mb-1">Reduce to preview after (days)</label>
+                    <input type="number" min="0" id="retention-degrade-to-preview-days" step="1" name="retention_degrade_to_preview_days"
                            value="{{ app.retention_degrade_to_preview_days if app.retention_degrade_to_preview_days and app.retention_degrade_to_preview_days > 0 else '' }}" :disabled="never"
                            placeholder="Default: {{ 'off' if retention_defaults.degrade_to_preview_days == 0 else retention_defaults.degrade_to_preview_days }}"
                            class="block w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 px-3 py-2 text-sm disabled:opacity-50 focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent">
@@ -397,7 +399,7 @@ echo $response;</code></pre>
                     </label>
                 </div>
             </div>
-            <p class="text-xs text-gray-400 dark:text-gray-500">Leave a field blank (or enter 0) to use the system default. When an override and a system default are both set, the stricter (smaller) value wins. "Never" keeps this app's bodies even when a system default is set.</p>
+            <p class="text-xs text-gray-500 dark:text-gray-400">Leave a field blank (or enter 0) to use the system default. When an override and a system default are both set, the stricter (smaller) value wins. "Never" keeps this app's bodies even when a system default is set.</p>
 
             <div class="border-t border-gray-200 dark:border-gray-700 pt-4 grid gap-3 sm:grid-cols-2">
                 <div>
@@ -471,7 +473,7 @@ echo $response;</code></pre>
 
         <div class="overflow-x-auto mb-5">
             <table class="w-full text-sm">
-                <thead>
+                <thead class="hidden md:table-header-group">
                     <tr class="text-left text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wider border-b border-gray-200 dark:border-gray-700">
                         <th class="py-2 pr-3 font-medium">Label</th>
                         <th class="py-2 pr-3 font-medium">Prefix</th>
@@ -484,20 +486,20 @@ echo $response;</code></pre>
                 </thead>
                 <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
                     {% for key in app_keys %}
-                    <tr class="{{ 'opacity-50' if key.revoked_at else '' }}">
-                        <td class="py-2 pr-3 font-medium">{{ key.label }}</td>
-                        <td class="py-2 pr-3"><code class="text-xs bg-gray-100 dark:bg-gray-700 px-1.5 py-0.5 rounded">ss_{{ key.key_prefix }}&hellip;</code></td>
-                        <td class="py-2 pr-3">
+                    <tr class="block py-3 md:table-row md:py-0 {{ 'opacity-50' if key.revoked_at else '' }}">
+                        <td class="block md:table-cell py-1 pr-3 md:py-2 font-medium">{{ key.label }}</td>
+                        <td class="block md:table-cell py-1 pr-3 md:py-2"><code class="text-xs bg-gray-100 dark:bg-gray-700 px-1.5 py-0.5 rounded text-gray-700 dark:text-gray-300">ss_{{ key.key_prefix }}&hellip;</code></td>
+                        <td class="block md:table-cell py-1 pr-3 md:py-2">
                             <div class="flex flex-wrap gap-1">
                                 {% for scope in key.scopes %}
                                 <span class="inline-flex items-center rounded-full bg-accent/10 px-2 py-0.5 text-xs font-medium text-accent">{{ scope }}</span>
                                 {% endfor %}
                             </div>
                         </td>
-                        <td class="py-2 pr-3 text-gray-500 dark:text-gray-400">{{ key.created_by }}</td>
-                        <td class="py-2 pr-3 text-gray-500 dark:text-gray-400">{{ key.last_used_at | display_dt if key.last_used_at else 'Never' }}</td>
-                        <td class="py-2 pr-3 text-gray-500 dark:text-gray-400">{{ key.expires_at | display_dt if key.expires_at else 'Never' }}</td>
-                        <td class="py-2 pr-3 text-right">
+                        <td class="block md:table-cell py-1 pr-3 md:py-2 text-gray-500 dark:text-gray-400"><span class="mr-1 text-gray-500 dark:text-gray-400 md:hidden">Created by</span>{{ key.created_by }}</td>
+                        <td class="block md:table-cell py-1 pr-3 md:py-2 text-gray-500 dark:text-gray-400"><span class="mr-1 text-gray-500 dark:text-gray-400 md:hidden">Last used</span>{{ key.last_used_at | display_dt if key.last_used_at else 'Never' }}</td>
+                        <td class="block md:table-cell py-1 pr-3 md:py-2 text-gray-500 dark:text-gray-400"><span class="mr-1 text-gray-500 dark:text-gray-400 md:hidden">Expires</span>{{ key.expires_at | display_dt if key.expires_at else 'Never' }}</td>
+                        <td class="block md:table-cell py-1 pr-3 md:py-2 md:text-right">
                             {% if key.revoked_at or not request.state.can_edit %}
                             <span class="inline-flex items-center rounded-full bg-gray-100 dark:bg-gray-700 px-2 py-0.5 text-xs font-medium text-gray-500 dark:text-gray-400">{{ "revoked" if key.revoked_at else "active" }}</span>
                             {% else %}
@@ -510,7 +512,7 @@ echo $response;</code></pre>
                     </tr>
                     {% else %}
                     <tr>
-                        <td colspan="7" class="py-4 text-center text-gray-400 dark:text-gray-500">No keys yet.</td>
+                        <td colspan="7" class="py-4 text-center text-gray-500 dark:text-gray-400">No keys yet.</td>
                     </tr>
                     {% endfor %}
                 </tbody>
@@ -520,8 +522,8 @@ echo $response;</code></pre>
         {% if request.state.can_edit %}<form action="/apps/{{ app.id }}/keys" method="post" class="space-y-4 border-t border-gray-200 dark:border-gray-700 pt-4">
             <input type="hidden" name="csrf_token" value="{{ csrf_token_for(request) }}">
             <div>
-                <label class="block text-sm font-medium mb-1">Label</label>
-                <input type="text" name="label" required
+                <label for="app-key-label" class="block text-sm font-medium mb-1">Label</label>
+                <input id="app-key-label" type="text" name="label" placeholder="for example: new server" required
                        class="block w-full max-w-sm rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 px-3 py-2 text-sm focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent">
             </div>
             <div>
@@ -564,7 +566,7 @@ echo $response;</code></pre>
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
                     Rotate key (immediately invalidates the current key)
                 </button>
-                <p class="mt-1 text-xs text-gray-400 dark:text-gray-500">Prefer minting a second key above, deploying it, then revoking the old one — zero-downtime rotation.</p>
+                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Prefer minting a second key above, deploying it, then revoking the old one — zero-downtime rotation.</p>
             </div>
             {% if has_tracking %}
             <form action="/apps/{{ app.id }}/tracking/clear" method="post" data-confirm="Delete every open and click record of this app? The emails stay.">
@@ -586,7 +588,7 @@ echo $response;</code></pre>
     </div>
 
     <!-- Rotate key confirmation modal -->
-    <div x-show="confirmRotate" x-transition class="fixed inset-0 z-50 flex items-center justify-center p-4" style="display: none;">
+    <div x-show="confirmRotate" x-dialog="confirmRotate" x-transition class="fixed inset-0 z-50 flex items-center justify-center p-4" style="display: none;">
         <div class="fixed inset-0 bg-black/50" @click="confirmRotate = false"></div>
         <div class="relative bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-xl w-full max-w-sm p-6 space-y-4">
             <h2 class="text-lg font-bold">Rotate API Key?</h2>
@@ -604,7 +606,7 @@ echo $response;</code></pre>
     </div>
 
     <!-- Purge confirmation modal -->
-    <div x-show="confirmPurge" x-transition class="fixed inset-0 z-50 flex items-center justify-center p-4" style="display: none;">
+    <div x-show="confirmPurge" x-dialog="confirmPurge" x-transition class="fixed inset-0 z-50 flex items-center justify-center p-4" style="display: none;">
         <div class="fixed inset-0 bg-black/50" @click="confirmPurge = false"></div>
         <div class="relative bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-xl w-full max-w-sm p-6 space-y-4">
             <h2 class="text-lg font-bold">Purge All Emails?</h2>
@@ -622,7 +624,7 @@ echo $response;</code></pre>
     </div>
 
     <!-- Delete app confirmation modal -->
-    <div x-show="confirmDelete" x-transition class="fixed inset-0 z-50 flex items-center justify-center p-4" style="display: none;">
+    <div x-show="confirmDelete" x-dialog="confirmDelete" x-transition class="fixed inset-0 z-50 flex items-center justify-center p-4" style="display: none;">
         <div class="fixed inset-0 bg-black/50" @click="confirmDelete = false"></div>
         <div class="relative bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-xl w-full max-w-sm p-6 space-y-4">
             <h2 class="text-lg font-bold">Delete App?</h2>

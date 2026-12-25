@@ -119,7 +119,7 @@ document.addEventListener('DOMContentLoaded', function() {
 function prepareEmailPreview(frame) {
     var doc = frame.contentDocument;
     if (!doc || !doc.body) return;
-    frame.style.height = Math.max(400, doc.body.scrollHeight + 32) + 'px';
+    frame.style.height = Math.max(160, doc.body.scrollHeight + 32) + 'px';
     // Most sites refuse to load inside a frame, so email links open in a new tab.
     doc.querySelectorAll('a[href], area[href]').forEach(function(link) {
         // Logged email is untrusted: drop javascript:, data:, and other schemes.
@@ -307,10 +307,79 @@ document.addEventListener('alpine:init', function() {
     setTimeout(updateRelativeTimes, 100);
 });
 
-// Forms that destroy something ask first: <form data-confirm="Question?">
+// Forms that destroy something ask first: <form data-confirm="Question?">.
+// Runs first (capture), so a form that is not sent does not show "Running...".
 document.addEventListener('submit', function(event) {
     const question = event.target.getAttribute('data-confirm');
-    if (question && !window.confirm(question)) event.preventDefault();
+    if (question && !window.confirm(question)) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+    }
+}, true);
+
+// ---------------------------------------------------------------------------
+// Dialogs: <div x-show="open" x-dialog="open">. Announces the dialog, moves focus
+// into it and back, keeps Tab inside, and closes it with Esc.
+// ---------------------------------------------------------------------------
+document.addEventListener('alpine:init', function() {
+    Alpine.directive('dialog', function(el, { expression }, { effect, evaluate, evaluateLater }) {
+        const isOpen = evaluateLater(expression);
+        const heading = el.querySelector('h2');
+        let opener = null;
+        el.setAttribute('role', 'dialog');
+        el.setAttribute('aria-modal', 'true');
+        if (heading) {
+            heading.id = heading.id || 'dialog-' + expression;
+            el.setAttribute('aria-labelledby', heading.id);
+        }
+        function controls() {
+            return Array.from(el.querySelectorAll('button, a[href], input:not([type=hidden]), select, textarea'))
+                .filter(function(item) { return !item.disabled && item.offsetParent !== null; });
+        }
+        effect(function() {
+            isOpen(function(open) {
+                if (open && !opener) {
+                    opener = document.activeElement;
+                    // After x-show has made it visible. A field first, else the first
+                    // button of the footer, which is Cancel.
+                    setTimeout(function() {
+                        const first = el.querySelector('input:not([type=hidden]), select') || controls()[0];
+                        if (first) first.focus();
+                    }, 50);
+                } else if (!open && opener) {
+                    opener.focus();
+                    opener = null;
+                }
+            });
+        });
+        el.addEventListener('keydown', function(event) {
+            if (event.key === 'Escape') {
+                event.stopPropagation();
+                evaluate(expression + ' = null');
+            } else if (event.key === 'Tab') {
+                const items = controls();
+                const edge = event.shiftKey ? items[0] : items[items.length - 1];
+                if (document.activeElement === edge) {
+                    event.preventDefault();
+                    (event.shiftKey ? items[items.length - 1] : items[0]).focus();
+                }
+            }
+        });
+    });
+});
+
+// "Back to emails" returns to the list as it was: same filters, sorting, and page.
+document.addEventListener('DOMContentLoaded', function() {
+    if (window.location.pathname === '/emails') {
+        const params = new URLSearchParams(window.location.search);
+        ['deleted', 'bulk_deleted'].forEach(function(name) { params.delete(name); });
+        sessionStorage.setItem('seesee-email-list', params.toString());
+    } else if (!window.location.pathname.startsWith('/emails/')) {
+        sessionStorage.removeItem('seesee-email-list');
+    }
+    const back = document.querySelector('[data-back-to-list]');
+    const list = sessionStorage.getItem('seesee-email-list');
+    if (back && list) back.href = '/emails?' + list;
 });
 
 // Flash message → toast bridge: detect query params and fire toasts

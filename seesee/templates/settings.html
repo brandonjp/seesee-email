@@ -67,37 +67,37 @@
         </div>
     </div>
 
-    <div class="grid gap-6 lg:grid-cols-2">
+    <div class="grid gap-6 lg:grid-cols-2 *:min-w-0">
     <!-- Retention Configuration -->
     <div class="rounded-xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-5">
         <h2 class="text-sm font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-2">Retention Configuration</h2>
         <p class="text-sm text-gray-500 dark:text-gray-400 mb-2">Set with environment variables. Restart the server after a change.</p>
         <div class="divide-y divide-gray-200 dark:divide-gray-700">
-            <div class="flex items-center justify-between py-3">
+            <div class="flex items-center justify-between gap-3 py-3">
                 <div>
                     <p class="text-sm font-medium">Max email count</p>
-                    <p class="text-xs text-gray-500 dark:text-gray-400 font-mono mt-0.5">SEESEE_RETENTION_MAX_COUNT</p>
+                    <p class="text-xs text-gray-500 dark:text-gray-400 font-mono mt-0.5 break-all">SEESEE_RETENTION_MAX_COUNT</p>
                 </div>
                 <span class="text-sm font-semibold">{{ settings.retention_max_count | default(1000) }}</span>
             </div>
-            <div class="flex items-center justify-between py-3">
+            <div class="flex items-center justify-between gap-3 py-3">
                 <div>
                     <p class="text-sm font-medium">Max age (days)</p>
-                    <p class="text-xs text-gray-500 dark:text-gray-400 font-mono mt-0.5">SEESEE_RETENTION_MAX_AGE_DAYS</p>
+                    <p class="text-xs text-gray-500 dark:text-gray-400 font-mono mt-0.5 break-all">SEESEE_RETENTION_MAX_AGE_DAYS</p>
                 </div>
                 <span class="text-sm font-semibold">{{ settings.retention_max_age_days | default(90) }}</span>
             </div>
-            <div class="flex items-center justify-between py-3">
+            <div class="flex items-center justify-between gap-3 py-3">
                 <div>
                     <p class="text-sm font-medium">Max storage (MB)</p>
-                    <p class="text-xs text-gray-500 dark:text-gray-400 font-mono mt-0.5">SEESEE_RETENTION_MAX_STORAGE_MB</p>
+                    <p class="text-xs text-gray-500 dark:text-gray-400 font-mono mt-0.5 break-all">SEESEE_RETENTION_MAX_STORAGE_MB</p>
                 </div>
                 <span class="text-sm font-semibold">{{ settings.retention_max_storage_mb | default(500) }}</span>
             </div>
-            <div class="flex items-center justify-between py-3">
+            <div class="flex items-center justify-between gap-3 py-3">
                 <div>
                     <p class="text-sm font-medium">Cleanup interval (minutes)</p>
-                    <p class="text-xs text-gray-500 dark:text-gray-400 font-mono mt-0.5">SEESEE_RETENTION_CLEANUP_INTERVAL_MINUTES</p>
+                    <p class="text-xs text-gray-500 dark:text-gray-400 font-mono mt-0.5 break-all">SEESEE_RETENTION_CLEANUP_INTERVAL_MINUTES</p>
                 </div>
                 <span class="text-sm font-semibold">{{ settings.retention_cleanup_interval_minutes | default(60) }}</span>
             </div>
@@ -108,15 +108,15 @@
     <div class="rounded-xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-5">
         <h2 class="text-sm font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-4">Storage Usage</h2>
         <div class="divide-y divide-gray-200 dark:divide-gray-700">
-            <div class="flex items-center justify-between py-3">
+            <div class="flex items-center justify-between gap-3 py-3">
                 <p class="text-sm font-medium">Total emails</p>
                 <span class="text-sm font-semibold">{{ email_count }}</span>
             </div>
-            <div class="flex items-center justify-between py-3">
+            <div class="flex items-center justify-between gap-3 py-3">
                 <p class="text-sm font-medium">Email body storage</p>
                 <span class="text-sm font-semibold">{{ (storage_bytes / 1048576) | round(1) }} MB</span>
             </div>
-            <div class="flex items-center justify-between py-3">
+            <div class="flex items-center justify-between gap-3 py-3">
                 <p class="text-sm font-medium">Database size</p>
                 <span class="text-sm font-semibold">{{ (db_size_bytes / 1048576) | round(1) }} MB</span>
             </div>
@@ -129,7 +129,7 @@
         <p class="text-sm text-gray-500 dark:text-gray-400 mb-4">
             Deletes emails over the retention limits now instead of waiting for the next scheduled run.
         </p>
-        <form method="post" action="/settings/cleanup" x-data="{ running: false }" @submit="running = true">
+        <form method="post" action="/settings/cleanup" data-confirm="Delete the emails that are over the retention limits now? This cannot be undone." x-data="{ running: false }" @submit="running = true">
             <input type="hidden" name="csrf_token" value="{{ csrf_token_for(request) }}">
             <button type="submit"
                     :disabled="running"
@@ -238,7 +238,7 @@
         {% if mgmt_keys %}
         <div class="overflow-x-auto">
             <table class="w-full text-sm">
-                <thead>
+                <thead class="hidden md:table-header-group">
                     <tr class="text-left text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wider border-b border-gray-200 dark:border-gray-700">
                         <th class="py-2 pr-3 font-medium">Label</th>
                         <th class="py-2 pr-3 font-medium">Prefix</th>
@@ -251,20 +251,20 @@
                 </thead>
                 <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
                     {% for key in mgmt_keys %}
-                    <tr class="{{ 'opacity-50' if key.revoked_at else '' }}">
-                        <td class="py-2 pr-3 font-medium">{{ key.label }}</td>
-                        <td class="py-2 pr-3"><code class="text-xs bg-gray-100 dark:bg-gray-700 px-1.5 py-0.5 rounded">ss_mgmt_{{ key.key_prefix }}&hellip;</code></td>
-                        <td class="py-2 pr-3">
+                    <tr class="block py-3 md:table-row md:py-0 {{ 'opacity-50' if key.revoked_at else '' }}">
+                        <td class="block md:table-cell py-1 pr-3 md:py-2 font-medium">{{ key.label }}</td>
+                        <td class="block md:table-cell py-1 pr-3 md:py-2"><code class="text-xs bg-gray-100 dark:bg-gray-700 px-1.5 py-0.5 rounded text-gray-700 dark:text-gray-300">ss_mgmt_{{ key.key_prefix }}&hellip;</code></td>
+                        <td class="block md:table-cell py-1 pr-3 md:py-2">
                             <div class="flex flex-wrap gap-1">
                                 {% for scope in key.scopes %}
                                 <span class="inline-flex items-center rounded-full bg-accent/10 px-2 py-0.5 text-xs font-medium text-accent">{{ scope }}</span>
                                 {% endfor %}
                             </div>
                         </td>
-                        <td class="py-2 pr-3 text-gray-500 dark:text-gray-400">{{ key.created_by }}</td>
-                        <td class="py-2 pr-3 text-gray-500 dark:text-gray-400">{{ key.last_used_at | display_dt if key.last_used_at else 'Never' }}</td>
-                        <td class="py-2 pr-3 text-gray-500 dark:text-gray-400">{{ key.expires_at | display_dt if key.expires_at else 'Never' }}</td>
-                        <td class="py-2 pr-3 text-right">
+                        <td class="block md:table-cell py-1 pr-3 md:py-2 text-gray-500 dark:text-gray-400"><span class="mr-1 text-gray-500 dark:text-gray-400 md:hidden">Created by</span>{{ key.created_by }}</td>
+                        <td class="block md:table-cell py-1 pr-3 md:py-2 text-gray-500 dark:text-gray-400"><span class="mr-1 text-gray-500 dark:text-gray-400 md:hidden">Last used</span>{{ key.last_used_at | display_dt if key.last_used_at else 'Never' }}</td>
+                        <td class="block md:table-cell py-1 pr-3 md:py-2 text-gray-500 dark:text-gray-400"><span class="mr-1 text-gray-500 dark:text-gray-400 md:hidden">Expires</span>{{ key.expires_at | display_dt if key.expires_at else 'Never' }}</td>
+                        <td class="block md:table-cell py-1 pr-3 md:py-2 md:text-right">
                             {% if key.revoked_at or not request.state.can_edit %}
                             <span class="inline-flex items-center rounded-full bg-gray-100 dark:bg-gray-700 px-2 py-0.5 text-xs font-medium text-gray-500 dark:text-gray-400">{{ "revoked" if key.revoked_at else "active" }}</span>
                             {% else %}

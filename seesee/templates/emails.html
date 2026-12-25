@@ -13,14 +13,14 @@
     </div>
 
     <!-- Search and filters: one row when wide, wraps when narrow. Dropdowns apply on change. -->
-    <form method="get" action="/emails" class="flex flex-wrap gap-2">
-        <div class="relative w-full lg:w-auto lg:flex-1">
+    <form method="get" action="/emails" class="grid grid-cols-2 gap-2 lg:flex lg:flex-wrap lg:items-center">
+        <div class="relative col-span-2 lg:min-w-64 lg:flex-1">
             <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-            <input type="search" name="q" value="{{ q }}" placeholder="Search emails..."
+            <input type="search" name="q" value="{{ q }}" placeholder="Search emails..." aria-label="Search emails"
                    class="block w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 pl-10 pr-3 py-2 text-sm shadow-sm focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent">
         </div>
         {% if apps %}
-        <select name="app_id" aria-label="Filter by app" data-autosubmit class="rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-3 py-2 text-sm focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent">
+        <select name="app_id" aria-label="Filter by app" data-autosubmit class="col-span-2 w-full min-w-0 lg:w-auto lg:max-w-56 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-3 py-2 text-sm focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent">
             <option value="">All apps</option>
             {% for app in apps %}
             <option value="{{ app.id }}" {{ 'selected' if app_id == app.id else '' }}>{{ app.name }}</option>
@@ -28,7 +28,7 @@
         </select>
         {% endif %}
         {% if statuses %}
-        <select name="status" aria-label="Filter by status" data-autosubmit class="rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-3 py-2 text-sm focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent">
+        <select name="status" aria-label="Filter by status" data-autosubmit class="w-full min-w-0 lg:w-auto rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-3 py-2 text-sm focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent">
             <option value="">All statuses</option>
             {% for s in statuses %}
             <option value="{{ s }}" {{ 'selected' if status_filter == s else '' }}>{{ s }}</option>
@@ -36,22 +36,22 @@
         </select>
         {% endif %}
         {% if providers %}
-        <select name="provider" aria-label="Filter by provider" data-autosubmit class="rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-3 py-2 text-sm focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent">
+        <select name="provider" aria-label="Filter by provider" data-autosubmit class="w-full min-w-0 lg:w-auto lg:max-w-56 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-3 py-2 text-sm focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent">
             <option value="">All providers</option>
             {% for p in providers %}
             <option value="{{ p }}" {{ 'selected' if provider_filter == p else '' }}>{{ p }}</option>
             {% endfor %}
         </select>
         {% endif %}
-        <label class="inline-flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400">From
-            <input type="date" name="date_from" value="{{ date_from }}" data-autosubmit class="rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 text-sm focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent">
+        <label class="flex min-w-0 flex-col gap-1 lg:flex-row lg:items-center lg:gap-2 text-sm text-gray-500 dark:text-gray-400">From
+            <input type="date" name="date_from" value="{{ date_from }}" data-autosubmit class="w-full min-w-0 lg:w-auto rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 text-sm focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent">
         </label>
-        <label class="inline-flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400">To
-            <input type="date" name="date_to" value="{{ date_to }}" data-autosubmit class="rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 text-sm focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent">
+        <label class="flex min-w-0 flex-col gap-1 lg:flex-row lg:items-center lg:gap-2 text-sm text-gray-500 dark:text-gray-400">To
+            <input type="date" name="date_to" value="{{ date_to }}" data-autosubmit class="w-full min-w-0 lg:w-auto rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 text-sm focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent">
         </label>
-        <button type="submit" class="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-contrast hover:bg-accent/90 active:bg-accent/80 transition-colors">Search</button>
+        <button type="submit" class="inline-flex items-center justify-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-contrast hover:bg-accent/90 active:bg-accent/80 transition-colors">Search</button>
         {% if filters %}
-        <a href="/emails" class="inline-flex items-center px-2 py-2 text-sm text-gray-500 dark:text-gray-400 hover:text-accent hover:underline">Clear</a>
+        <a href="/emails" class="inline-flex items-center justify-center px-2 py-2 text-sm text-gray-500 dark:text-gray-400 hover:text-accent hover:underline">Clear</a>
         {% endif %}
     </form>
 
@@ -75,9 +75,9 @@
         </button>
 
         <!-- Confirmation modal -->
-        <div x-show="showDeleteModal" x-cloak x-transition.opacity class="fixed inset-0 z-50 flex items-center justify-center bg-black/50" @click.self="showDeleteModal = false" @keydown.escape.window="showDeleteModal = false">
+        <div x-show="showDeleteModal" x-dialog="showDeleteModal" x-cloak x-transition.opacity class="fixed inset-0 z-50 flex items-center justify-center bg-black/50" @click.self="showDeleteModal = false">
             <div class="bg-white dark:bg-gray-800 rounded-xl shadow-xl max-w-md w-full mx-4 p-6" @click.stop>
-                <h3 class="text-lg font-semibold text-red-600 dark:text-red-400">Delete {{ total }} email{{ 's' if total != 1 else '' }}?</h3>
+                <h2 class="text-lg font-semibold text-red-600 dark:text-red-400">Delete {{ total }} email{{ 's' if total != 1 else '' }}?</h2>
                 <p class="mt-2 text-sm text-gray-600 dark:text-gray-400">This will permanently delete all {{ total }} email{{ 's' if total != 1 else '' }} matching your current filters. This action cannot be undone.</p>
                 <div class="mt-4 flex justify-end gap-2">
                     <button type="button" @click="showDeleteModal = false"
@@ -131,14 +131,21 @@
                     {% for email in emails %}
                     <tr class="hover:bg-gray-50 active:bg-gray-100 dark:hover:bg-gray-700/50 dark:active:bg-gray-700 cursor-pointer transition-colors"
                         data-href="/emails/{{ email.id }}">
-                        <td class="px-4 py-3">
-                            <div class="font-medium truncate max-w-xs" title="{{ email.subject }}">{{ email.subject }}</div>
+                        <td class="px-4 py-3 w-full max-w-0 sm:w-2/5">
+                            <a href="/emails/{{ email.id }}" class="block font-medium truncate" title="{{ email.subject }}">{{ email.subject }}</a>
+                            {% if app_names %}
+                            <p data-app-name class="mt-0.5 truncate text-xs text-gray-500 dark:text-gray-400">{{ app_names.get(email.app_id, '') }}</p>
+                            {% endif %}
+                            <p data-phone-line class="mt-0.5 flex gap-1 text-xs text-gray-500 dark:text-gray-400 sm:hidden">
+                                <span class="truncate">To {{ email.to_addresses | join(', ') }}</span>
+                                <span class="shrink-0">&middot; <span data-timestamp="{{ email.logged_at }}">{{ email.logged_at | display_dt }}</span></span>
+                            </p>
                         </td>
                         <td class="px-4 py-3 text-gray-500 dark:text-gray-400 hidden md:table-cell">
-                            <div class="truncate max-w-xs" title="{{ email.from_address }}">{{ email.from_address }}</div>
+                            <div class="truncate max-w-40 lg:max-w-28 xl:max-w-40 min-[1536px]:max-w-xs" title="{{ email.from_address }}">{{ email.from_address }}</div>
                         </td>
                         <td class="px-4 py-3 text-gray-500 dark:text-gray-400 hidden lg:table-cell">
-                            <div class="truncate max-w-xs" title="{{ email.to_addresses | join(', ') }}">{{ email.to_addresses | join(', ') }}</div>
+                            <div class="truncate max-w-40 lg:max-w-28 xl:max-w-40 min-[1536px]:max-w-xs" title="{{ email.to_addresses | join(', ') }}">{{ email.to_addresses | join(', ') }}</div>
                         </td>
                         <td class="px-4 py-3">
                             {% if email.status == 'sent' %}
@@ -148,7 +155,7 @@
                             {% elif email.status == 'bounced' %}
                             <span class="inline-flex items-center rounded-full bg-yellow-50 dark:bg-yellow-900/20 px-2 py-0.5 text-xs font-medium text-yellow-700 dark:text-yellow-400">bounced</span>
                             {% else %}
-                            <span class="inline-flex items-center rounded-full bg-gray-100 dark:bg-gray-700 px-2 py-0.5 text-xs font-medium text-gray-600 dark:text-gray-400">{{ email.status }}</span>
+                            <span class="inline-flex items-center rounded-full bg-gray-100 dark:bg-gray-700 px-2 py-0.5 text-xs font-medium text-gray-600 dark:text-gray-300">{{ email.status }}</span>
                             {% endif %}
                         </td>
                         <td class="px-4 py-3 text-gray-500 dark:text-gray-400 text-xs whitespace-nowrap hidden sm:table-cell">
@@ -162,23 +169,28 @@
 
         <!-- Pagination -->
         {% if pages > 1 %}
-        <div class="flex items-center justify-between px-4 py-3 border-t border-gray-200 dark:border-gray-700">
+        <nav aria-label="Pages" class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-t border-gray-200 dark:border-gray-700">
             <p class="text-sm text-gray-500 dark:text-gray-400">
                 {{ total }} email{{ 's' if total != 1 else '' }} &middot; Page {{ page }} of {{ pages }}
             </p>
-            <div class="flex gap-1">
+            <div class="flex flex-wrap gap-1">
                 {% if page > 1 %}
                 <a href="{{ list_url(page=page - 1) }}"
                    class="rounded-lg border border-gray-300 dark:border-gray-600 px-3 py-1 text-sm hover:bg-gray-50 active:bg-gray-100 dark:hover:bg-gray-700 dark:active:bg-gray-700 transition-colors">Prev</a>
                 {% endif %}
+                {% set gap = namespace(open=false) %}
                 {% for p in range(1, pages + 1) %}
+                    {% if p <= 2 or p > pages - 1 or (p >= page - 1 and p <= page + 1) %}
+                    {% set gap.open = false %}
                     {% if p == page %}
-                    <span class="rounded-lg bg-accent px-3 py-1 text-sm font-medium text-accent-contrast">{{ p }}</span>
-                    {% elif p <= 3 or p > pages - 2 or (p >= page - 1 and p <= page + 1) %}
+                    <span class="rounded-lg bg-accent px-3 py-1 text-sm font-medium text-accent-contrast" aria-current="page">{{ p }}</span>
+                    {% else %}
                     <a href="{{ list_url(page=p) }}"
                        class="rounded-lg border border-gray-300 dark:border-gray-600 px-3 py-1 text-sm hover:bg-gray-50 active:bg-gray-100 dark:hover:bg-gray-700 dark:active:bg-gray-700 transition-colors">{{ p }}</a>
-                    {% elif p == 4 or p == pages - 2 %}
-                    <span class="px-1 py-1 text-sm text-gray-400">...</span>
+                    {% endif %}
+                    {% elif not gap.open %}
+                    {% set gap.open = true %}
+                    <span class="px-1 py-1 text-sm text-gray-500 dark:text-gray-400">&hellip;</span>
                     {% endif %}
                 {% endfor %}
                 {% if page < pages %}
@@ -186,7 +198,7 @@
                    class="rounded-lg border border-gray-300 dark:border-gray-600 px-3 py-1 text-sm hover:bg-gray-50 active:bg-gray-100 dark:hover:bg-gray-700 dark:active:bg-gray-700 transition-colors">Next</a>
                 {% endif %}
             </div>
-        </div>
+        </nav>
         {% endif %}
     </div>
     {% else %}

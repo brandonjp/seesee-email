@@ -161,7 +161,22 @@ await transporter.sendMail({
 
 ## PHP / WordPress
 
-### WordPress (wp_mail hook)
+### WordPress plugin
+
+The plugin has a settings page and a test button, and needs no code.
+
+1. Copy the folder [`integrations/wordpress/seesee-email-log`](https://github.com/brandonjp/seesee-email/tree/main/integrations/wordpress/seesee-email-log) to `wp-content/plugins/` on your site, or zip that folder and upload it under **Plugins → Add New → Upload**.
+2. Activate **SeeSee Email Log**.
+3. Under **Settings → SeeSee**, enter your SeeSee URL and an API key from the app's page in SeeSee, and save.
+4. Press **Send test entry**. It adds an entry to SeeSee and sends no email.
+
+It logs every email that goes through `wp_mail()`, sent or failed, with From, Cc, and Bcc. It does not change how your site sends email, and it does not wait for SeeSee: if SeeSee is down, the email still goes out and the log entry is lost.
+
+Email from WordPress can hold password reset links. Under **What to send** you can leave out the HTML part or the whole body.
+
+To keep the key out of the database, define `SEESEE_URL` and `SEESEE_API_KEY` in `wp-config.php`. They win over the settings page. Deleting the plugin removes its settings.
+
+### WordPress (code only)
 
 Drop this into your theme's `functions.php` or create a must-use plugin at `wp-content/mu-plugins/seesee.php`.
 
@@ -209,15 +224,16 @@ add_action('wp_mail_failed', function ($error) {
         return;
     }
 
+    $mail_data = (array) $error->get_error_data();
     wp_remote_post(SEESEE_URL . '/api/v1/log', [
         'headers' => [
             'Authorization' => 'Bearer ' . SEESEE_API_KEY,
             'Content-Type'  => 'application/json',
         ],
         'body' => json_encode([
-            'to'            => [],
+            'to'            => (array) ($mail_data['to'] ?? 'unknown'),
             'from'          => get_option('admin_email'),
-            'subject'       => 'Unknown',
+            'subject'       => ($mail_data['subject'] ?? '') ?: '(no subject)',
             'status'        => 'failed',
             'error_message' => $error->get_error_message(),
             'provider'      => 'wp_mail',

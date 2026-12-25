@@ -28,5 +28,7 @@ SeeSee is designed to be deployed on private networks or behind authentication. 
 - Always set a strong `SEESEE_ADMIN_PASSWORD`
 - Use a reverse proxy with TLS for production deployments
 - Keep SeeSee behind your firewall — it is not designed to be internet-facing without a proxy
+- Set `SEESEE_FORWARDED_ALLOW_IPS` to your proxy if it is not on a private address: the limit on wrong passwords counts per client address
+- Give people their own account with the `viewer` role instead of sharing the owner password
 - API keys are bcrypt-hashed and never stored in plaintext
 - Session cookies are signed, HttpOnly, and SameSite=Lax

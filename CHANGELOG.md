@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Infrastructure
+- The image build can be started by hand: `gh workflow run build.yml --ref main` (v0.23.0-dev)
 - **Releases are deployed with `coolify-deploy`, not from CI.** The build workflow
   no longer calls Coolify. Its signed manual-webhook step (added 2026-08-17)
   stopped working when Coolify 4.7.12 began skipping `dockerimage` apps on that
@@ -17,8 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `.coolify-app` file, checks that `:latest` on GHCR is the tagged commit's build,
   deploys, and polls `/api/v1/health`. The `COOLIFY_MANUAL_WEBHOOK_URL` and
   `COOLIFY_MANUAL_WEBHOOK_SECRET` Actions secrets are no longer used and can be
-  deleted. Background: freebird-fm repo,
-  `docs/decisions/2026-08-17-deploy-trigger-signed-manual-webhook.md`
+  deleted.
 
 > The `-dev` labels below are the **post-0.20.0** series and are unrelated to the
 > identically-numbered pre-release labels superseded by 0.20.0. `0.20.1-dev` and
@@ -57,7 +57,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Keyboard and screen reader use: rows are links, dialogs take focus, keep it, close with Esc, and give it back, every field has a label, the current page is announced, and there is a link that skips the menu (v0.23.0-dev)
 - The email list names the app on each row when there are several apps. **Back to emails** returns to the same filters, sorting, and page (v0.23.0-dev)
 - A failed or bounced email says why at the top of its page, not only in the Metadata tab. Long recipient lists and very long subjects are folded (v0.23.0-dev)
-- **Pages on a phone.** The email list shows app, recipient, time, and status on every row; the filters take half the height; key lists are stacked so that Revoke is reachable; nothing is cut off sideways by a long app name (v0.23.0-dev)
+- **Pages on a phone.** The email list shows app, recipient, time, and status on every row; the filters fit the screen; key lists are stacked so that Revoke is reachable; nothing is cut off sideways by a long app name (v0.23.0-dev)
 - Searching for one email address matches that address, not any email that contains its parts in different places (v0.23.0-dev)
 - Recording when an API key was last used no longer opens a write transaction on every request, only when the stored time is more than a minute old (v0.23.0-dev)
 - **The admin UI loads nothing from other hosts.** Alpine.js 3.17.6 and a stylesheet generated with Tailwind 3.4.17 ship with SeeSee instead of coming from public CDNs. The result is committed, so installs and Docker builds need no Node; run `scripts/build-css.sh` after adding a class to a template (a test fails if you forget). Asset URLs carry a content hash. The interactive API docs at `/docs` still load Swagger UI from a CDN (v0.23.0-dev)

@@ -89,6 +89,14 @@ seesee-email/
 │   ├── models.py            # Pydantic request/response models
 │   ├── auth.py              # API key hashing, session management
 │   ├── retention.py         # Cleanup scheduler, retention enforcement
+│   ├── store.py             # The one place that inserts an email
+│   ├── filters.py           # Search filters shared by UI, API, export, MCP
+│   ├── keys.py, users.py    # API keys; people who can sign in
+│   ├── redaction.py         # Optional removal of personal data before storage
+│   ├── tracking.py          # Optional open and click records from webhooks
+│   ├── insights.py, alerts.py, dns_check.py  # "Needs attention", quiet-app alerts, domain check
+│   ├── mcp_server.py        # MCP server at /mcp
+│   ├── security_headers.py, throttle.py      # CSP and headers; limit on wrong passwords
 │   ├── smtp_server.py       # aiosmtpd handler, MIME parsing
 │   ├── routes/
 │   │   ├── ingest.py        # POST /api/v1/log, /api/v1/log/batch
@@ -98,10 +106,12 @@ seesee-email/
 │   │   ├── export.py        # GET /api/v1/export (GDPR data export)
 │   │   ├── webhooks.py      # POST /api/v1/webhooks/{provider}
 │   │   ├── admin.py         # POST /api/v1/admin/cleanup, debug/persistence
+│   │   ├── metrics.py       # GET /metrics (Prometheus)
 │   │   └── ui.py            # Web UI page routes
 │   ├── templates/           # Jinja2 HTML templates
 │   └── static/              # CSS, JS, favicon
 ├── docs/                    # Astro Starlight docs site
+├── integrations/wordpress/  # WordPress plugin
 ├── examples/                # Integration snippets (PHP, Python, JS, cURL)
 ├── tests/                   # pytest test suite
 ├── Dockerfile               # Multi-stage production build

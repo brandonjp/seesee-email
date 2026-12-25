@@ -26,6 +26,7 @@ from seesee.database import get_db
 from seesee.dependencies import require_session
 from seesee.filters import EmailFilters, build_where
 from seesee.helpers import VALID_BODY_STORAGE_MODES
+from seesee.redaction import parse_kinds
 from seesee.retention import DEGRADE_NEVER, run_cleanup
 from seesee.routes.export import stream_search_export
 from seesee.timezone import (
@@ -646,6 +647,7 @@ async def app_detail(
             status_code=404,
         )
     app = dict(app)
+    app["redact"] = parse_kinds(app["redact"])
 
     # Email stats
     cursor = await db.execute("SELECT COUNT(*) as cnt FROM emails WHERE app_id = ?", (app_id,))
@@ -695,6 +697,7 @@ async def app_detail(
                 "degrade_to_preview_days": settings.retention_degrade_to_preview_days,
             },
             "app_keys": await keys.list_keys(app_id),
+            "redact_global": parse_kinds(settings.redact),
             "has_tracking": await tracking.app_has_records(app_id),
             "tracking_ready": bool(
                 settings.webhook_secret_resend or settings.webhook_secret_sendgrid
@@ -810,6 +813,7 @@ async def update_app_settings_ui(
     retention_degrade_to_text_never: bool = Form(False),
     retention_degrade_to_preview_never: bool = Form(False),
     track_engagement: bool = Form(False),
+    redact: list[str] = Form([]),  # noqa: B008
 ) -> RedirectResponse:
     """Update an app's storage mode and retention overrides via the web UI."""
     db = await get_db()
@@ -821,6 +825,11 @@ async def update_app_settings_ui(
     # The <select> only emits valid modes; reject anything else as a
     # defense-in-depth safety net (no write).
     if body_storage_mode not in VALID_BODY_STORAGE_MODES:
+        return RedirectResponse(url=f"/apps/{app_id}", status_code=303)
+
+    try:
+        redact_csv = ",".join(parse_kinds(redact))
+    except ValueError:
         return RedirectResponse(url=f"/apps/{app_id}", status_code=303)
 
     # Empty string clears the override (NULL); otherwise a non-negative integer.
@@ -854,7 +863,8 @@ async def update_app_settings_ui(
     await db.execute(
         "UPDATE apps SET body_storage_mode = ?, retention_max_count = ?, "
         "retention_max_age_days = ?, retention_degrade_to_text_days = ?, "
-        "retention_degrade_to_preview_days = ?, track_engagement = ? WHERE id = ?",
+        "retention_degrade_to_preview_days = ?, track_engagement = ?, "
+        "redact = ? WHERE id = ?",
         (
             body_storage_mode,
             retention["retention_max_count"],
@@ -862,6 +872,7 @@ async def update_app_settings_ui(
             retention["retention_degrade_to_text_days"],
             retention["retention_degrade_to_preview_days"],
             track_engagement,
+            redact_csv,
             app_id,
         ),
     )

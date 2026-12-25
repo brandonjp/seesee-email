@@ -33,6 +33,29 @@ SeeSee logs **metadata and content of sent emails**. For each email:
 - **Tracking data, unless you turn it on** — see [Open and click records](#open-and-click-records)
 - **User accounts** — there's one admin account, no multi-user data
 
+## Redaction before storage
+
+Off by default. `SEESEE_REDACT` turns it on for every app, and each app can add to it in its
+settings. It runs before the database, the search index, and the preview see the email, so the
+removed values are never stored.
+
+| Kind | What it removes |
+|------|-----------------|
+| `email` | Email addresses in the subject, bodies, links, error message, metadata, and tags |
+| `phone` | Phone numbers written with separators or a leading `+` |
+| `ip` | IPv4 and IPv6 addresses |
+| `card` | Card numbers (13 to 19 digits that pass the card checksum) |
+| `recipients` | To, Cc, Bcc, and Reply-To addresses, there and wherever else they appear. Each becomes a code such as `r3f…@redacted.invalid` |
+
+- **This does not make an email anonymous.** Names, street addresses, a phone number without
+  separators, and anything written in an unusual way stay. Use the `preview` storage mode, or do
+  not log the email, if the content must not be kept.
+- The same recipient always gets the same code, so data export, exact-address search, and
+  bulk delete by address still find that person's email. The key for the codes is in SeeSee's
+  database: somebody with a copy of the database can check whether a guessed address is in it.
+- The From address and the provider's message id are kept.
+- It applies to new email only. There is no way to get a removed value back.
+
 ## Open and click records
 
 Off by default, and set per app. SeeSee itself never adds a tracking pixel, rewrites a link, or
@@ -119,6 +142,7 @@ Since SeeSee is self-hosted, **you are the data controller**. Here's how SeeSee 
 ### Data minimization (Article 5(1)(c))
 
 - Use `text_only` or `preview` body storage modes to reduce stored data
+- Use [redaction](#redaction-before-storage) to remove addresses, phone numbers, IP addresses, and card numbers before they are stored
 - Only log the fields you need — all fields except `to`, `from`, and `subject` are optional
 
 ### Right to erasure (Article 17)
@@ -130,7 +154,7 @@ Since SeeSee is self-hosted, **you are the data controller**. Here's how SeeSee 
 ### Right of access / Data portability (Articles 15 & 20)
 
 - `GET /api/v1/export?recipient=user@example.com` — export all emails associated with a recipient address
-- Searches across to, cc, and bcc fields (case-insensitive)
+- Searches across to, cc, and bcc fields for the exact address (case-insensitive), also when recipients were redacted
 - Supports JSON and CSV output formats
 - Includes email metadata and body content
 

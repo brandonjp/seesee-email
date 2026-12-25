@@ -17,7 +17,7 @@ logger = logging.getLogger("seesee")
 _db: aiosqlite.Connection | None = None
 _startup_time: float = 0.0
 
-SCHEMA_VERSION = 5
+SCHEMA_VERSION = 6
 
 SCHEMA_SQL = """
 CREATE TABLE IF NOT EXISTS metadata (
@@ -40,7 +40,8 @@ CREATE TABLE IF NOT EXISTS apps (
     retention_degrade_to_preview_days INTEGER,
     created_at DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%S', 'now')),
     last_activity_at DATETIME,
-    track_engagement INTEGER NOT NULL DEFAULT 0
+    track_engagement INTEGER NOT NULL DEFAULT 0,
+    redact TEXT NOT NULL DEFAULT ''
 );
 
 CREATE INDEX IF NOT EXISTS idx_apps_key_prefix ON apps(key_prefix);
@@ -265,6 +266,10 @@ async def _run_migrations() -> None:
         # database, so going back to the previous image needs no restore.
         await _add_columns("apps", {"track_engagement": "INTEGER NOT NULL DEFAULT 0"})
         logger.info("Database migrated to schema version 5")
+
+    if current_version < 6:
+        await _add_columns("apps", {"redact": "TEXT NOT NULL DEFAULT ''"})
+        logger.info("Database migrated to schema version 6")
 
     await _db.execute(
         "UPDATE metadata SET value = ? WHERE key = 'schema_version'",

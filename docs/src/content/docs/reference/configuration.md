@@ -96,6 +96,14 @@ Set `SEESEE_SECRET_KEY` to a unique random string in production. If not set, it 
 | `SEESEE_THEME` | string | `system` | Default theme: `light`, `dark`, or `system` (follows OS preference) |
 | `SEESEE_DISPLAY_TIMEZONE` | string | `UTC` | IANA timezone string for admin date display (e.g. `America/Chicago`, `Europe/London`). Controls how dates appear in admin views only — does **not** affect storage (always UTC) or API responses (always UTC ISO 8601) |
 
+## Privacy
+
+| Variable | Type | Default | Description |
+|----------|------|---------|-------------|
+| `SEESEE_REDACT` | string | *(empty)* | Personal data to remove from every email before it is stored: any of `email`, `phone`, `ip`, `card`, `recipients`, comma-separated |
+
+An app can add kinds to this list but not take any away. SeeSee refuses to start on a kind it does not know. See [Redaction before storage](/about/privacy/#redaction-before-storage).
+
 ## Webhook Secrets
 
 Optional secrets for verifying webhook payloads from email providers. If not set, signature verification is skipped (a warning is logged).

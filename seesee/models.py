@@ -1,8 +1,9 @@
 """Pydantic models for SeeSee API request and response validation."""
 
 from datetime import datetime
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, BeforeValidator, Field
 
 # ---------------------------------------------------------------------------
 # Ingest models
@@ -149,6 +150,9 @@ class EmailListResponse(BaseModel):
 _DEGRADE_HELP = "Days before degrading. 0 or null inherits the global setting, -1 means never."
 
 
+RedactKind = Literal["email", "phone", "ip", "card", "recipients"]
+
+
 class AppCreateRequest(BaseModel):
     """Request body for POST /api/v1/apps."""
 
@@ -159,6 +163,7 @@ class AppCreateRequest(BaseModel):
     retention_degrade_to_text_days: int | None = Field(None, ge=-1, description=_DEGRADE_HELP)
     retention_degrade_to_preview_days: int | None = Field(None, ge=-1, description=_DEGRADE_HELP)
     track_engagement: bool = False
+    redact: list[RedactKind] = []
 
 
 class AppUpdateRequest(BaseModel):
@@ -171,6 +176,7 @@ class AppUpdateRequest(BaseModel):
     retention_degrade_to_text_days: int | None = Field(None, ge=-1, description=_DEGRADE_HELP)
     retention_degrade_to_preview_days: int | None = Field(None, ge=-1, description=_DEGRADE_HELP)
     track_engagement: bool | None = None
+    redact: list[RedactKind] | None = None
 
 
 class AppResponse(BaseModel):
@@ -185,6 +191,10 @@ class AppResponse(BaseModel):
     retention_degrade_to_text_days: int | None = None
     retention_degrade_to_preview_days: int | None = None
     track_engagement: bool = False
+    # Stored comma-separated
+    redact: Annotated[
+        list[str], BeforeValidator(lambda v: v.split(",") if isinstance(v, str) and v else v or [])
+    ] = []
     created_at: datetime
     last_activity_at: datetime | None = None
 

@@ -134,11 +134,22 @@ function prepareEmailPreview(frame) {
 }
 
 document.addEventListener('DOMContentLoaded', function() {
+    var toggle = document.querySelector('[data-remote-images]');
+    if (toggle) toggle.checked = localStorage.getItem('seesee-remote-images') !== 'off';
     document.querySelectorAll('[data-email-preview]').forEach(function(frame) {
+        // The address is set here, not in the page, so that nothing is fetched
+        // before the saved choice about remote images is known.
+        function load() {
+            var hide = toggle && !toggle.checked;
+            // replace() keeps the frame out of the browser history
+            frame.contentWindow.location.replace(frame.dataset.src + (hide ? '?images=0' : ''));
+        }
         frame.addEventListener('load', function() { prepareEmailPreview(frame); });
-        // The frame may have finished before this script ran.
-        var doc = frame.contentDocument;
-        if (doc && doc.readyState === 'complete' && doc.URL !== 'about:blank') prepareEmailPreview(frame);
+        load();
+        if (toggle) toggle.addEventListener('change', function() {
+            localStorage.setItem('seesee-remote-images', toggle.checked ? 'on' : 'off');
+            load();
+        });
     });
 });
 

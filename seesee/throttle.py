@@ -5,7 +5,10 @@ API keys are long and random, so guessing them is hopeless and they are not limi
 
 import time
 
-from starlette.responses import PlainTextResponse
+from starlette.requests import Request
+from starlette.responses import JSONResponse
+
+from seesee.routes.ui import _get_templates
 
 MAX_FAILURES = 10
 WINDOW_SECONDS = 300
@@ -56,11 +59,16 @@ class PasswordThrottleMiddleware:
         recent = _recent(client)
         if len(recent) >= MAX_FAILURES:
             wait = max(1, int(recent[0] + WINDOW_SECONDS - time.monotonic()) + 1)
-            response = PlainTextResponse(
-                f"Too many wrong passwords. Try again in {wait // 60 + 1} minutes.",
-                status_code=429,
-                headers={"Retry-After": str(wait)},
-            )
+            text = f"Too many wrong passwords. Try again in {wait // 60 + 1} minutes."
+            headers = {"Retry-After": str(wait)}
+            if scope["path"] == "/login":
+                response = _get_templates().TemplateResponse(
+                    Request(scope), "login.html", {"error": text}, status_code=429, headers=headers
+                )
+            else:
+                response = JSONResponse(
+                    {"error": text, "detail": text}, status_code=429, headers=headers
+                )
             return await response(scope, receive, send)
 
         async def watch(message) -> None:

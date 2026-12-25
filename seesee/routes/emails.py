@@ -247,7 +247,12 @@ async def get_email(email_id: str) -> EmailDetail:
     response_class=HTMLResponse,
     dependencies=[Depends(require_admin_or_session)],
 )
-async def preview_email(email_id: str) -> HTMLResponse:
+async def preview_email(
+    email_id: str,
+    images: bool = Query(
+        True, description="Load remote images. They can tell the sender you looked"
+    ),
+) -> HTMLResponse:
     """Return sandboxed HTML preview of an email's body.
 
     Serves a minimal HTML document with restrictive Content-Security-Policy
@@ -291,7 +296,8 @@ async def preview_email(email_id: str) -> HTMLResponse:
         content=html,
         headers={
             "Content-Security-Policy": (
-                "default-src 'none'; style-src 'unsafe-inline'; img-src data: https:; "
+                "default-src 'none'; style-src 'unsafe-inline'; "
+                f"img-src data:{' https:' if images else ''}; "
                 # Same limits as the iframe, so opening this URL directly is no looser
                 "sandbox allow-same-origin allow-popups allow-popups-to-escape-sandbox"
             ),

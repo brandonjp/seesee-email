@@ -6,10 +6,14 @@ import pathlib
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, Request
+from fastapi.exception_handlers import request_validation_exception_handler
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
+from starlette.exceptions import HTTPException as StarletteHTTPException
+from starlette.responses import Response
 
 from seesee import __version__
 from seesee.config import settings
@@ -74,17 +78,69 @@ app = FastAPI(
 )
 
 
-@app.exception_handler(HTTPException)
-async def http_exception_handler(request: Request, exc: HTTPException) -> JSONResponse:
-    """Return consistent error format or redirect for session auth."""
+# Paths that programs call. They get JSON errors whatever they accept.
+_PROGRAM_PATHS = ("/api/", "/mcp", "/metrics")
+
+
+def _wants_page(request: Request) -> bool:
+    """Whether a person in a browser is waiting for this response."""
+    return "text/html" in request.headers.get("accept", "") and not request.url.path.startswith(
+        _PROGRAM_PATHS
+    )
+
+
+def _error_page(request: Request, status_code: int, title: str, text: str) -> Response:
+    return templates.TemplateResponse(
+        request,
+        "error.html",
+        {"status_code": status_code, "title": title, "text": text},
+        status_code=status_code,
+    )
+
+
+@app.exception_handler(StarletteHTTPException)
+async def http_exception_handler(request: Request, exc: StarletteHTTPException) -> Response:
+    """Return a page to a browser, consistent JSON to a program, or a session redirect."""
     # Handle session auth redirects (303 from require_session)
     if exc.status_code == 303 and exc.headers and "Location" in exc.headers:
         return RedirectResponse(url=exc.headers["Location"], status_code=303)
+
+    if _wants_page(request):
+        if exc.status_code == 404 and exc.detail == "Not Found":
+            return _error_page(request, 404, "Page not found", "There is nothing at this address.")
+        if "CSRF" in str(exc.detail):
+            text = "This page was open too long, or you signed in again elsewhere. Reload the page and try again."
+            return _error_page(request, exc.status_code, "Nothing was changed", text)
+        title = "Not found" if exc.status_code == 404 else "That did not work"
+        return _error_page(request, exc.status_code, title, f"{exc.detail}.")
 
     return JSONResponse(
         status_code=exc.status_code,
         content={"error": exc.detail, "detail": exc.detail},
         headers=getattr(exc, "headers", None),
+    )
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_exception_handler(request: Request, exc: RequestValidationError) -> Response:
+    """Return a page to a browser and FastAPI's usual JSON to a program."""
+    if not _wants_page(request):
+        return await request_validation_exception_handler(request, exc)
+    fields = ", ".join(dict.fromkeys(str(error["loc"][-1]) for error in exc.errors()))
+    return _error_page(
+        request, 422, "That address or form is not valid", f"Check this value: {fields}."
+    )
+
+
+@app.exception_handler(Exception)
+async def crash_handler(request: Request, exc: Exception) -> Response:
+    """Return a plain message. The details are in the server log only."""
+    if _wants_page(request):
+        text = "SeeSee could not finish this. The server log has the details."
+        return _error_page(request, 500, "Something went wrong", text)
+    return JSONResponse(
+        status_code=500,
+        content={"error": "Internal server error", "detail": "Internal server error"},
     )
 
 

@@ -121,7 +121,8 @@ function prepareEmailPreview(frame) {
     if (!doc || !doc.body) return;
     frame.style.height = Math.max(160, doc.body.scrollHeight + 32) + 'px';
     // Most sites refuse to load inside a frame, so email links open in a new tab.
-    doc.querySelectorAll('a[href], area[href]').forEach(function(link) {
+    // Called through the prototype: <form name="querySelectorAll"> in an email hides doc's own.
+    Document.prototype.querySelectorAll.call(doc, 'a[href], area[href]').forEach(function(link) {
         // Logged email is untrusted: drop javascript:, data:, and other schemes.
         if (!['http:', 'https:', 'mailto:', 'tel:'].includes(link.protocol)) {
             link.removeAttribute('href');

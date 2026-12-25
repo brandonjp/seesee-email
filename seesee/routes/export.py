@@ -94,7 +94,8 @@ def _wants_csv(request: Request, format_param: str | None) -> bool:
 
 def _csv_cell(value: str) -> str:
     """Defuse a cell a spreadsheet would run as a formula. Email content is untrusted."""
-    return f"'{value}" if value.startswith(("=", "+", "-", "@", "\t", "\r")) else value
+    starts = ("=", "+", "-", "@", "\t", "\r", "\n", "＝", "＋", "－", "＠")
+    return f"'{value}" if value.startswith(starts) else value
 
 
 def _csv_rows(emails: list[ExportEmail], header: bool = True) -> str:

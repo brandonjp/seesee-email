@@ -44,6 +44,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A startup `WARNING` when `SEESEE_BASE_URL` is an `http://` URL on a non-local host — the one configuration mistake that has no other visible symptom (v0.20.2-dev)
 
 ### Security
+- A key that is rotated, revoked, or expired also stops on SMTP connections that are already open, and a changed redaction setting applies to them from the next email (v0.23.0-dev)
+- The log names no recipient address when an email arrives over SMTP, and never the address of the alert webhook, which is often a secret (v0.23.0-dev)
+- The limit on wrong passwords counts an IPv6 network (/64) as one client, because one subscriber has all of its addresses (v0.23.0-dev)
+- The session of an added user means nothing to versions before 0.23, which would have taken it for the admin's after going back to one (v0.23.0-dev)
+- CSV exports also defuse cells that start with a line break or a full-width `=`, `+`, `-`, or `@` (v0.23.0-dev)
 - After 10 wrong passwords in 5 minutes, further attempts from the same address get a 429, on the sign-in form and for HTTP Basic auth on the API. Open sessions and API keys are not affected (v0.23.0-dev)
 - Hostile HTML made of thousands of `<` characters could keep the server busy for minutes while a preview was made (v0.23.0-dev)
 - CSV exports (search and per-recipient) prefix cells that a spreadsheet would run as a formula with an apostrophe (v0.23.0-dev)
@@ -69,6 +74,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`uvicorn[standard]` floor raised from `>=0.30.0` to `>=0.31.0`.** CIDR notation in `forwarded_allow_ips` only works from 0.31; 0.30.x compares trusted hosts as plain strings, so the new private-range default would have matched nothing and silently reintroduced the insecure-cookie bug it exists to prevent (v0.21.0-dev)
 
 ### Fixed
+- **Searching for an email address, a recipient export, or adding a username that is taken left the database locked for writing.** Until something else was saved, SMTP sign-in failed with "database is locked" and those emails were not logged. An email the database refuses no longer leaves a lock behind either (v0.23.0-dev)
+- Opening the dashboard made every app that was logging an email wait until a week of email had been read, seconds on a large log. The hints now use a database connection of their own (v0.23.0-dev)
+- Webhook requests with an unreadable signature, token, or event type get a 401 or are skipped instead of a 500 (v0.23.0-dev)
+- An email with a form named like a browser function could stop SeeSee from preparing the links in its preview (v0.23.0-dev)
 - The domain check called SPF, DKIM, and MX records fine when they say that the domain sends or receives no email (v0.23.0-dev)
 - The date picker icon was black on dark, faint text was below the 4.5:1 contrast minimum, and the pager could show two gaps in a row (v0.23.0-dev)
 - The WordPress hook example sent failed emails with an empty recipient list, which SeeSee refuses, so no failure was ever logged. Copy the hook again if you use it (v0.23.0-dev)

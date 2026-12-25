@@ -83,16 +83,14 @@ def _verify_resend_signature(body: bytes, headers: dict[str, str], secret: str) 
         return False
 
     # Compute expected signature
-    signed_content = f"{svix_id}.{svix_timestamp}.{body.decode('utf-8')}"
-    expected = base64.b64encode(
-        hmac.new(secret_bytes, signed_content.encode("utf-8"), hashlib.sha256).digest()
-    ).decode("utf-8")
+    signed_content = f"{svix_id}.{svix_timestamp}.".encode() + body
+    expected = base64.b64encode(hmac.new(secret_bytes, signed_content, hashlib.sha256).digest())
 
     # The svix-signature header may contain multiple signatures separated by spaces
     for sig in svix_signature.split():
         if sig.startswith("v1,"):
             sig_value = sig[3:]
-            if hmac.compare_digest(sig_value, expected):
+            if hmac.compare_digest(sig_value.encode(), expected):
                 return True
 
     logger.warning("Resend webhook signature mismatch")
@@ -108,12 +106,17 @@ def _verify_sendgrid_token(token: str | None, secret: str) -> bool:
     if not token:
         logger.warning("SendGrid webhook missing verification_token query parameter")
         return False
-    return hmac.compare_digest(token, secret)
+    return hmac.compare_digest(token.encode(), secret.encode())
 
 
 def _is_event(value: object) -> bool:
     """Whether a decoded JSON value looks like an event we can read."""
-    return isinstance(value, dict) and isinstance(value.get("data", {}), dict)
+    return (
+        isinstance(value, dict)
+        and isinstance(value.get("data", {}), dict)
+        and isinstance(value.get("type", ""), str)
+        and isinstance(value.get("event", ""), str)
+    )
 
 
 def _message_id(provider: str, event: dict) -> str:

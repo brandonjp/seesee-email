@@ -72,6 +72,7 @@ async def create_user(username: str, password: str, role: str) -> str:
             (user_id, username, hash_secret(password), role, utc_now_iso()),
         )
     except sqlite3.IntegrityError as exc:
+        await db.commit()  # the refused INSERT opened a transaction, which holds the write lock
         raise ValueError("That username is taken") from exc
     await db.commit()
     return user_id

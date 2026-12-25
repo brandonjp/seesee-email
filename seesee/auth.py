@@ -43,7 +43,9 @@ def create_session_token(username: str, secret_key: str, user: dict | None = Non
     """
     data = {"user": username}
     if user is not None:
-        data |= {"uid": user["id"], "v": user["session_version"]}
+        # Not "user": versions before 0.23 take whoever is named there for the admin, so
+        # after going back to one, this session must mean nothing.
+        data = {"member": username, "uid": user["id"], "v": user["session_version"]}
     return get_session_serializer(secret_key).dumps(data)
 
 
@@ -53,7 +55,11 @@ def read_session_token(token: str, secret_key: str, max_age_seconds: int) -> dic
         data = get_session_serializer(secret_key).loads(token, max_age=max_age_seconds)
     except (BadSignature, SignatureExpired):
         return None
-    return data if isinstance(data, dict) else None
+    if not isinstance(data, dict):
+        return None
+    if "member" in data:
+        data["user"] = data["member"]
+    return data
 
 
 def validate_session_token(token: str, secret_key: str, max_age_seconds: int) -> str | None:

@@ -124,12 +124,17 @@ async def _hash_key() -> bytes:
     secret must not make people's stored email impossible to find.
     """
     db = await get_db()
-    await db.execute(
-        "INSERT OR IGNORE INTO metadata (key, value) VALUES ('recipient_hash_key', ?)",
-        (secrets.token_hex(32),),
-    )
-    cursor = await db.execute("SELECT value FROM metadata WHERE key = 'recipient_hash_key'")
-    return bytes.fromhex((await cursor.fetchone())["value"])
+    select = "SELECT value FROM metadata WHERE key = 'recipient_hash_key'"
+    row = await (await db.execute(select)).fetchone()
+    if row is None:
+        await db.execute(
+            "INSERT OR IGNORE INTO metadata (key, value) VALUES ('recipient_hash_key', ?)",
+            (secrets.token_hex(32),),
+        )
+        # At once: a search gets here too, and an open transaction locks SMTP sign-in out
+        await db.commit()
+        row = await (await db.execute(select)).fetchone()
+    return bytes.fromhex(row["value"])
 
 
 async def recipient_code(address: str) -> str:

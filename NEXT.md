@@ -25,7 +25,9 @@ The live instance runs `0.22.0-dev`. It misses two security fixes (stored text c
 
 **Way back:** set the image tag to `018528e` (the last `0.22.0-dev` image) and redeploy. No restore is needed: the database only gained tables and columns. Checked on 2026-12-25: `0.22.0-dev` starts on a migrated database, reads it, and logs new email. Restore `before-0.23.db` only if the database itself is damaged; that loses email logged since the backup.
 
-**Nothing changes by itself.** Tracking, redaction, alerts, TLS, and extra users are all off until somebody turns them on.
+**What is on from the first start:** the limit on wrong passwords (10 in 5 minutes per address), the security headers, and the dashboard hints. Tracking, redaction, alerts, TLS, and extra users are all off until somebody turns them on.
+
+**Independent review, 2026-12-25:** every line since `018528e` was read by a second session, and what it found is fixed (see the changelog; tests in `tests/test_review_023.py`). A 0.22 database with data was migrated with real servers, with a crash before each step, a second start, 0.22 on the migrated database, and 0.23 again: no email, key, or session was lost, and no key got an expiry.
 
 ## 2. Questions for the owner
 
@@ -34,6 +36,7 @@ The live instance runs `0.22.0-dev`. It misses two security fixes (stored text c
 | Cut and tag a release? Everything since 0.20.0 is unreleased. | Yes, as `0.23.0`, after a week on the live instance. Steps are below. |
 | Should the email preview load remote images by default? | Keep it on, as before. The email was sent by your own apps, and there is now a switch. |
 | Turn on open and click records for any app? | No, unless you will use the numbers. If yes, only for newsletters, and say so in that app's privacy notice. |
+| May a viewer see key names, settings, and use Export? Today they can, and it is documented. They never see a key itself. | Decide before adding the first viewer. Nobody is one yet. |
 | Postgres support? | Drop it. Search is SQLite FTS5 and the promise is one container with no other service. |
 
 ## 3. Cut the release
@@ -45,6 +48,7 @@ The live instance runs `0.22.0-dev`. It misses two security fixes (stored text c
 ## 4. Open work
 
 - [ ] **Try the WordPress plugin on a real site.** It was tested with stand-ins for WordPress, not inside WordPress. Install it on a test site, use **Send test entry**, and send a normal, an HTML, and a failing email.
+- [ ] **Count a repeated provider event once.** A webhook that the provider sends twice adds two opens or clicks. Needs the event id (`svix-id`, `sg_event_id`) to be stored. Only matters for apps with tracking on.
 - [ ] **Try STARTTLS with a real certificate and a real app.** The tests use a self-signed certificate and Python's SMTP client.
 - [ ] **Compare tracking with real Resend and SendGrid webhooks.** The tests follow the providers' documented payloads.
 - [ ] **Delete the legacy key columns** (`apps.api_key`, `apps.smtp_password`, and `_resolve_legacy_fallback`) once nobody can roll back to a version before 0.20.0. Not before: `revoke_key` still marks those columns, and the fallback reads them.

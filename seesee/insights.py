@@ -3,6 +3,9 @@
 from datetime import timedelta
 from urllib.parse import urlencode
 
+import aiosqlite
+
+from seesee.config import settings
 from seesee.database import get_db
 from seesee.timezone import display_now, utc_cutoff_iso, utc_iso, utc_now
 
@@ -25,8 +28,18 @@ def quiet_cutoff(hours: int) -> str:
 
 
 async def find() -> list[dict]:
-    """Return what needs attention, most serious first."""
-    db = await get_db()
+    """Return what needs attention, most serious first.
+
+    Reads a week of email, which takes seconds on a large log. That runs on a connection of
+    its own: on the shared one, every app that logs an email would wait for it.
+    """
+    await get_db()  # creates the database on first use
+    async with aiosqlite.connect(settings.db_path) as db:
+        db.row_factory = aiosqlite.Row
+        return await _find(db)
+
+
+async def _find(db: aiosqlite.Connection) -> list[dict]:
     since = utc_cutoff_iso(WINDOW_DAYS)
     from_day = (display_now() - timedelta(days=WINDOW_DAYS)).date().isoformat()
     found: list[dict] = []

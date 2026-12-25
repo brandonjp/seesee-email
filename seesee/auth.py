@@ -36,20 +36,30 @@ def get_session_serializer(secret_key: str) -> URLSafeTimedSerializer:
     return URLSafeTimedSerializer(secret_key, salt="seesee-session")
 
 
-def create_session_token(username: str, secret_key: str) -> str:
-    """Create a signed session token for the given username."""
-    serializer = get_session_serializer(secret_key)
-    return serializer.dumps({"user": username})
+def create_session_token(username: str, secret_key: str, user: dict | None = None) -> str:
+    """Create a signed session token.
+
+    `user` is the database row of an added user; without it the session is the owner's.
+    """
+    data = {"user": username}
+    if user is not None:
+        data |= {"uid": user["id"], "v": user["session_version"]}
+    return get_session_serializer(secret_key).dumps(data)
+
+
+def read_session_token(token: str, secret_key: str, max_age_seconds: int) -> dict | None:
+    """Return the contents of a validly signed session token, or None."""
+    try:
+        data = get_session_serializer(secret_key).loads(token, max_age=max_age_seconds)
+    except (BadSignature, SignatureExpired):
+        return None
+    return data if isinstance(data, dict) else None
 
 
 def validate_session_token(token: str, secret_key: str, max_age_seconds: int) -> str | None:
     """Validate a session token and return the username, or None if invalid."""
-    serializer = get_session_serializer(secret_key)
-    try:
-        data = serializer.loads(token, max_age=max_age_seconds)
-        return data.get("user")
-    except (BadSignature, SignatureExpired):
-        return None
+    data = read_session_token(token, secret_key, max_age_seconds)
+    return data.get("user") if data else None
 
 
 def generate_slug(name: str) -> str:

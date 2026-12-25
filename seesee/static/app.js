@@ -296,9 +296,15 @@ document.addEventListener('alpine:init', function() {
     setTimeout(updateRelativeTimes, 100);
 });
 
+// Forms that destroy something ask first: <form data-confirm="Question?">
+document.addEventListener('submit', function(event) {
+    const question = event.target.getAttribute('data-confirm');
+    if (question && !window.confirm(question)) event.preventDefault();
+});
+
 // Flash message → toast bridge: detect query params and fire toasts
 // Note: credentials (created, rotated_key) use server-side flash cookies
-// and fire toasts via inline <script> tags in templates instead.
+// and fire toasts via data-toast elements in templates instead.
 document.addEventListener('DOMContentLoaded', function() {
     const params = new URLSearchParams(window.location.search);
     if (params.has('tracking_cleared')) {

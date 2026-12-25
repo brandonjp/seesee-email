@@ -11,8 +11,8 @@ from fastapi.security import (
     HTTPBearer,
 )
 
-from seesee import keys
-from seesee.auth import API_KEY_PREFIX, SESSION_COOKIE_NAME, validate_session_token
+from seesee import keys, users
+from seesee.auth import API_KEY_PREFIX, SESSION_COOKIE_NAME, read_session_token
 from seesee.config import settings
 from seesee.database import get_db
 
@@ -113,45 +113,68 @@ def _get_secret_key() -> str:
     return settings.secret_key or settings.admin_password
 
 
+def _session_data(request: Request) -> dict | None:
+    """Return the signed contents of the session cookie, or None if absent or invalid."""
+    secret_key = _get_secret_key()
+    token = request.cookies.get(SESSION_COOKIE_NAME)
+    if not secret_key or not token:
+        return None
+    return read_session_token(token, secret_key, settings.session_max_age_days * 86400)
+
+
+def _validate_session_cookie(request: Request) -> str | None:
+    """Return the username in the session cookie, or None. Checks the signature only.
+
+    Enough to bind a CSRF token to a session. Access needs resolve_session().
+    """
+    data = _session_data(request)
+    return data.get("user") if data else None
+
+
+async def resolve_session(request: Request) -> str | None:
+    """Return the signed-in username, or None, and note on the request who that is.
+
+    An added user is looked up on every request, so deleting the user, changing the
+    password, or changing the role takes effect at once.
+    """
+    data = _session_data(request)
+    if data is None or not data.get("user"):
+        return None
+    role = "owner"
+    if "uid" in data:
+        user = await users.get_user(data["uid"])
+        if user is None or user["session_version"] != data.get("v"):
+            return None
+        role = user["role"]
+    request.state.user_id = data.get("uid")
+    request.state.can_edit = role in ("owner", "admin")
+    return data["user"]
+
+
 async def require_session(request: Request) -> str:
     """Validate session cookie and return username, or redirect to login.
 
     Raises a special HTTPException with 303 redirect for unauthenticated users.
+    Reading only: a handler that changes something uses require_editor.
     """
-    secret_key = _get_secret_key()
-    if not secret_key:
+    if not _get_secret_key():
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not configured")
-
-    token = request.cookies.get(SESSION_COOKIE_NAME)
-    if not token:
-        raise HTTPException(
-            status_code=status.HTTP_303_SEE_OTHER,
-            headers={"Location": "/login"},
-        )
-
-    max_age = settings.session_max_age_days * 86400
-    username = validate_session_token(token, secret_key, max_age)
+    username = await resolve_session(request)
     if username is None:
         raise HTTPException(
             status_code=status.HTTP_303_SEE_OTHER,
             headers={"Location": "/login"},
         )
-
     return username
 
 
-def _validate_session_cookie(request: Request) -> str | None:
-    """Validate the session cookie and return the username, or None if absent/invalid."""
-    secret_key = _get_secret_key()
-    if not secret_key:
-        return None
-
-    token = request.cookies.get(SESSION_COOKIE_NAME)
-    if not token:
-        return None
-
-    max_age = settings.session_max_age_days * 86400
-    return validate_session_token(token, secret_key, max_age)
+async def require_editor(request: Request, user: str = Depends(require_session)) -> str:
+    """Like require_session, but refuses a viewer."""
+    if not request.state.can_edit:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN, detail="Your account can only view"
+        )
+    return user
 
 
 # ---------------------------------------------------------------------------
@@ -170,7 +193,7 @@ async def require_admin_or_session(
     web UI's session cookie in addition to Basic auth, without triggering
     the browser's native Basic auth prompt for cookie-bearing requests.
     """
-    username = _validate_session_cookie(request)
+    username = await resolve_session(request)
     if username is not None:
         return username
 
@@ -265,7 +288,7 @@ async def require_admin_or_app(
     Returns a principal dict: {"admin": True, "username": ...} for admin
     callers, or {"admin": False, "app": <app row>} for an authenticated app.
     """
-    username = _validate_session_cookie(request)
+    username = await resolve_session(request)
     if username is not None:
         return {"admin": True, "username": username}
 

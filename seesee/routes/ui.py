@@ -14,7 +14,7 @@ from fastapi.templating import Jinja2Templates
 from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 from starlette.responses import Response
 
-from seesee import dns_check, insights, keys, tracking
+from seesee import dns_check, insights, keys, tracking, users
 from seesee.app_service import APP_COLUMNS, create_app_record, delete_app_record, rotate_primary_key
 from seesee.auth import (
     SESSION_COOKIE_NAME,
@@ -23,7 +23,7 @@ from seesee.auth import (
 from seesee.config import settings
 from seesee.csrf import require_csrf, require_csrf_if_session
 from seesee.database import get_db
-from seesee.dependencies import require_session
+from seesee.dependencies import require_editor, require_session
 from seesee.filters import EmailFilters, build_where
 from seesee.helpers import VALID_BODY_STORAGE_MODES
 from seesee.redaction import parse_kinds
@@ -137,6 +137,20 @@ def cookies_are_secure(request: Request) -> bool:
     return request.url.scheme == "https"
 
 
+def _set_session(
+    request: Request, response: Response, username: str, member: dict | None = None
+) -> None:
+    """Sign the browser in as the owner, or as an added user."""
+    response.set_cookie(
+        SESSION_COOKIE_NAME,
+        create_session_token(username, _get_secret_key(), member),
+        max_age=settings.session_max_age_days * 86400,
+        httponly=True,
+        samesite="lax",
+        secure=cookies_are_secure(request),
+    )
+
+
 def _set_flash(request: Request, response: Response, data: dict) -> None:
     """Store flash data in a signed, short-lived cookie."""
     serializer = URLSafeTimedSerializer(_get_secret_key(), salt="seesee-flash")
@@ -199,7 +213,11 @@ async def login_submit(
         settings.admin_password.encode("utf-8"),
     )
 
-    if not (username_ok and password_ok):
+    member = None
+    if not (username_ok and password_ok) and not username_ok:
+        member = await users.authenticate(username, password)
+
+    if not (username_ok and password_ok) and member is None:
         tmpl = _get_templates()
         return tmpl.TemplateResponse(
             request,
@@ -208,16 +226,8 @@ async def login_submit(
             status_code=401,
         )
 
-    token = create_session_token(username, secret_key)
     response = RedirectResponse(url="/", status_code=303)
-    response.set_cookie(
-        SESSION_COOKIE_NAME,
-        token,
-        max_age=settings.session_max_age_days * 86400,
-        httponly=True,
-        samesite="lax",
-        secure=cookies_are_secure(request),
-    )
+    _set_session(request, response, member["username"] if member else username, member)
     return response
 
 
@@ -578,7 +588,7 @@ async def app_list(
 @router.post("/apps", response_class=HTMLResponse)
 async def create_app_ui(
     request: Request,
-    user: str = Depends(require_session),
+    user: str = Depends(require_editor),
     _csrf: None = Depends(require_csrf),
     name: str = Form(...),
     body_storage_mode: str = Form("full"),
@@ -586,7 +596,7 @@ async def create_app_ui(
     """Create a new app via the web UI form."""
     if body_storage_mode not in VALID_BODY_STORAGE_MODES:
         body_storage_mode = "full"
-    app = await create_app_record(name=name, body_storage_mode=body_storage_mode)
+    app = await create_app_record(name=name, body_storage_mode=body_storage_mode, created_by=user)
 
     # Flash credentials via signed cookie (consumed on next page load)
     response = RedirectResponse(url="/apps", status_code=303)
@@ -610,11 +620,11 @@ async def create_app_ui(
 async def rotate_key_ui(
     request: Request,
     app_id: str,
-    user: str = Depends(require_session),
+    user: str = Depends(require_editor),
     _csrf: None = Depends(require_csrf),
 ) -> RedirectResponse:
     """Rotate an app's API key via the web UI."""
-    new_key = await rotate_primary_key(app_id, created_by="admin")
+    new_key = await rotate_primary_key(app_id, created_by=user)
     if new_key is None:
         return RedirectResponse(url="/apps", status_code=303)
 
@@ -771,7 +781,7 @@ async def app_domain_page(
 async def app_domain_check(
     request: Request,
     app_id: str,
-    user: str = Depends(require_session),
+    user: str = Depends(require_editor),
     _csrf: None = Depends(require_csrf),
     domain: str = Form(...),
     selector: str = Form(""),
@@ -795,7 +805,7 @@ def _parse_expiry(expires: str) -> str | None:
 async def create_app_key_ui(
     app_id: str,
     request: Request,
-    user: str = Depends(require_session),
+    user: str = Depends(require_editor),
     _csrf: None = Depends(require_csrf),
     label: str = Form(...),
     scopes: list[str] = Form([]),  # noqa: B008
@@ -816,7 +826,7 @@ async def create_app_key_ui(
             app_id=app_id,
             scopes=scopes,
             expires_at=expires_at,
-            created_by="admin",
+            created_by=user,
         )
     except ValueError as exc:
         _set_flash(request, response, {"key_error": str(exc)})
@@ -830,7 +840,7 @@ async def revoke_app_key_ui(
     app_id: str,
     key_id: str,
     request: Request,
-    user: str = Depends(require_session),
+    user: str = Depends(require_editor),
     _csrf: None = Depends(require_csrf),
 ) -> RedirectResponse:
     """Revoke one of an app's keys."""
@@ -847,7 +857,7 @@ async def revoke_app_key_ui(
 @router.post("/apps/{app_id}/rename")
 async def rename_app_ui(
     app_id: str,
-    user: str = Depends(require_session),
+    user: str = Depends(require_editor),
     _csrf: None = Depends(require_csrf),
     name: str = Form(...),
 ) -> RedirectResponse:
@@ -871,7 +881,7 @@ async def rename_app_ui(
 @router.post("/apps/{app_id}/settings")
 async def update_app_settings_ui(
     app_id: str,
-    user: str = Depends(require_session),
+    user: str = Depends(require_editor),
     _csrf: None = Depends(require_csrf),
     body_storage_mode: str = Form(...),
     retention_max_count: str = Form(""),
@@ -957,7 +967,7 @@ async def update_app_settings_ui(
 @router.post("/apps/{app_id}/tracking/clear")
 async def clear_app_tracking_ui(
     app_id: str,
-    user: str = Depends(require_session),
+    user: str = Depends(require_editor),
     _csrf: None = Depends(require_csrf),
 ) -> RedirectResponse:
     """Delete the recorded opens and clicks of an app. The emails stay."""
@@ -968,7 +978,7 @@ async def clear_app_tracking_ui(
 @router.post("/apps/{app_id}/purge")
 async def purge_app_emails_ui(
     app_id: str,
-    user: str = Depends(require_session),
+    user: str = Depends(require_editor),
     _csrf: None = Depends(require_csrf),
 ) -> RedirectResponse:
     """Purge all emails for an app via the web UI."""
@@ -988,7 +998,7 @@ async def purge_app_emails_ui(
 async def delete_app_ui(
     request: Request,
     app_id: str,
-    user: str = Depends(require_session),
+    user: str = Depends(require_editor),
     _csrf: None = Depends(require_csrf),
 ) -> RedirectResponse:
     """Delete an app and all its emails via the web UI."""
@@ -1004,7 +1014,7 @@ async def delete_app_ui(
 @router.post("/emails/bulk-delete")
 async def bulk_delete_emails_ui(
     request: Request,
-    user: str = Depends(require_session),
+    user: str = Depends(require_editor),
     _csrf: None = Depends(require_csrf),
     q: str = Form(""),
     app_id: str = Form(""),
@@ -1035,7 +1045,7 @@ async def bulk_delete_emails_ui(
 @router.post("/emails/{email_id}/delete")
 async def delete_email_ui(
     email_id: str,
-    user: str = Depends(require_session),
+    user: str = Depends(require_editor),
     _csrf: None = Depends(require_csrf),
 ) -> RedirectResponse:
     """Delete a single email via the web UI."""
@@ -1092,6 +1102,8 @@ async def settings_page(
             "storage_bytes": storage_bytes,
             "db_size_bytes": db_size_bytes,
             "mgmt_keys": await keys.list_keys(None),
+            "users": await users.list_users(),
+            "min_password": users.MIN_PASSWORD_LENGTH,
             "flash": flash or {},
         },
     )
@@ -1104,7 +1116,7 @@ async def settings_page(
 
 @router.post("/settings/cleanup")
 async def run_cleanup_ui(
-    user: str = Depends(require_session),
+    user: str = Depends(require_editor),
     _csrf: None = Depends(require_csrf),
 ) -> RedirectResponse:
     """Trigger an immediate retention cleanup via the web UI."""
@@ -1115,7 +1127,7 @@ async def run_cleanup_ui(
 @router.post("/settings/keys")
 async def create_mgmt_key_ui(
     request: Request,
-    user: str = Depends(require_session),
+    user: str = Depends(require_editor),
     _csrf: None = Depends(require_csrf),
     label: str = Form(...),
     scopes: list[str] = Form([]),  # noqa: B008
@@ -1130,7 +1142,7 @@ async def create_mgmt_key_ui(
             app_id=None,
             scopes=scopes,
             expires_at=expires_at,
-            created_by="admin",
+            created_by=user,
         )
     except ValueError as exc:
         _set_flash(request, response, {"key_error": str(exc)})
@@ -1143,7 +1155,7 @@ async def create_mgmt_key_ui(
 async def revoke_mgmt_key_ui(
     key_id: str,
     request: Request,
-    user: str = Depends(require_session),
+    user: str = Depends(require_editor),
     _csrf: None = Depends(require_csrf),
 ) -> RedirectResponse:
     """Revoke a management key. Only management keys — app keys are revoked
@@ -1154,3 +1166,86 @@ async def revoke_mgmt_key_ui(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Key not found")
     await keys.revoke_key(key_id)
     return RedirectResponse(url="/settings", status_code=303)
+
+
+# ---------------------------------------------------------------------------
+# Users
+# ---------------------------------------------------------------------------
+
+
+@router.post("/settings/users")
+async def create_user_ui(
+    request: Request,
+    user: str = Depends(require_editor),
+    _csrf: None = Depends(require_csrf),
+    username: str = Form(...),
+    password: str = Form(...),
+    role: str = Form("viewer"),
+) -> RedirectResponse:
+    """Add somebody who can sign in to the web UI."""
+    response = RedirectResponse(url="/settings#users", status_code=303)
+    try:
+        await users.create_user(username, password, role)
+    except ValueError as exc:
+        _set_flash(request, response, {"user_error": str(exc), "username": username[:64]})
+        return response
+    _set_flash(request, response, {"user_message": f"{username.strip()} can now sign in"})
+    return response
+
+
+@router.post("/settings/users/{user_id}")
+async def update_user_ui(
+    request: Request,
+    user_id: str,
+    user: str = Depends(require_editor),
+    _csrf: None = Depends(require_csrf),
+    role: str = Form(...),
+    password: str = Form(""),
+) -> RedirectResponse:
+    """Change somebody's role, and their password if one is given."""
+    response = RedirectResponse(url="/settings#users", status_code=303)
+    try:
+        await users.update_user(user_id, role=role, password=password)
+    except ValueError as exc:
+        _set_flash(request, response, {"user_error": str(exc)})
+        return response
+    _set_flash(request, response, {"user_message": "User saved"})
+    return response
+
+
+@router.post("/settings/users/{user_id}/delete")
+async def delete_user_ui(
+    request: Request,
+    user_id: str,
+    user: str = Depends(require_editor),
+    _csrf: None = Depends(require_csrf),
+) -> RedirectResponse:
+    """Remove somebody. Their sessions end at once."""
+    await users.delete_user(user_id)
+    response = RedirectResponse(url="/settings#users", status_code=303)
+    _set_flash(request, response, {"user_message": "User deleted"})
+    return response
+
+
+@router.post("/settings/password")
+async def change_own_password(
+    request: Request,
+    user: str = Depends(require_session),
+    _csrf: None = Depends(require_csrf),
+    current_password: str = Form(...),
+    new_password: str = Form(...),
+) -> RedirectResponse:
+    """Let an added user change their own password. The owner's is an env variable."""
+    response = RedirectResponse(url="/settings#password", status_code=303)
+    user_id = request.state.user_id
+    try:
+        if user_id is None or await users.authenticate(user, current_password) is None:
+            raise ValueError("The current password is not right")
+        await users.update_user(user_id, password=new_password)
+    except ValueError as exc:
+        _set_flash(request, response, {"password_error": str(exc)})
+        return response
+    # Every other session has ended; keep this browser signed in
+    _set_session(request, response, user, await users.get_user(user_id))
+    _set_flash(request, response, {"user_message": "Password changed"})
+    return response

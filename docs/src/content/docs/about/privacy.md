@@ -25,13 +25,14 @@ SeeSee logs **metadata and content of sent emails**. For each email:
 | Timestamps | Yes | When logged and when created |
 | Ingest method | Yes | `api` or `smtp` |
 
+If you add [users](/reference/configuration/#users-and-roles), SeeSee also stores each username, a bcrypt hash of the password, the role, and the time of the last sign-in.
+
 ## What SeeSee does NOT store
 
 - **Attachments** — MIME attachments are not stored (SMTP ingest skips them)
 - **Original raw email** — only parsed fields are stored
 - **Recipient inbox data** — SeeSee is log-only, it doesn't access inboxes
 - **Tracking data, unless you turn it on** — see [Open and click records](#open-and-click-records)
-- **User accounts** — there's one admin account, no multi-user data
 
 ## Redaction before storage
 
@@ -160,7 +161,9 @@ Since SeeSee is self-hosted, **you are the data controller**. Here's how SeeSee 
 
 ### Security (Article 32)
 
-- Admin credentials required for all access
+- Every page and API route needs a sign-in or a key
+- After 10 wrong passwords in 5 minutes, further attempts from that address are refused
+- Pages send a strict Content-Security-Policy, and the email preview runs in a sandbox without scripts
 - API keys are hashed with bcrypt (plaintext never stored)
 - Session cookies are cryptographically signed
 - Database is a local file — standard filesystem security applies

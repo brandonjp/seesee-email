@@ -6,6 +6,7 @@ import bcrypt
 import pytest
 from httpx import ASGITransport, AsyncClient
 
+from seesee import throttle
 from seesee.config import settings
 from seesee.database import close_db
 
@@ -16,6 +17,12 @@ _gensalt = bcrypt.gensalt
 def _cheap_bcrypt(monkeypatch):
     """Hash with bcrypt's minimum cost. The production cost made the suite take minutes."""
     monkeypatch.setattr(bcrypt, "gensalt", lambda rounds=4, prefix=b"2b": _gensalt(4, prefix))
+
+
+@pytest.fixture(autouse=True)
+def _reset_password_throttle():
+    """Wrong passwords in one test must not count in the next."""
+    throttle.reset()
 
 
 @pytest.fixture(autouse=True)

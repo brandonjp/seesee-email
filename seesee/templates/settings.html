@@ -122,6 +122,7 @@
             </div>
         </div>
 
+        {% if request.state.can_edit %}
         <!-- Run Cleanup Now -->
         <div class="mt-2 pt-4 border-t border-gray-200 dark:border-gray-700">
         <h3 class="text-sm font-medium mb-1">Manual cleanup</h3>
@@ -140,6 +141,7 @@
             </button>
         </form>
         </div>
+        {% endif %}
     </div>
     </div>
 
@@ -152,10 +154,10 @@
                     For scripts and agents that manage this SeeSee instance through the REST API or MCP. To send email logs from an app, use that app's own key from its page.
                 </p>
             </div>
-            <button type="button" x-show="!creating" @click="creating = true; $nextTick(() => $refs.keyLabel.focus())" class="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-contrast hover:bg-accent/90 active:bg-accent/80 transition-colors">
+            {% if request.state.can_edit %}<button type="button" x-show="!creating" @click="creating = true; $nextTick(() => $refs.keyLabel.focus())" class="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-contrast hover:bg-accent/90 active:bg-accent/80 transition-colors">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
                 New key
-            </button>
+            </button>{% endif %}
         </div>
 
         {% if flash.new_mgmt_key %}
@@ -177,7 +179,7 @@
         {% endif %}
 
         <!-- Create form -->
-        <form x-show="creating" x-cloak action="/settings/keys" method="post" class="mb-5 space-y-5 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/40 p-4">
+        {% if request.state.can_edit %}<form x-show="creating" x-cloak action="/settings/keys" method="post" class="mb-5 space-y-5 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/40 p-4">
             <div class="grid gap-4 sm:grid-cols-3">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token_for(request) }}">
                 <div class="sm:col-span-2">
@@ -231,7 +233,7 @@
                 <button type="submit" class="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-contrast hover:bg-accent/90 active:bg-accent/80 transition-colors">Create key</button>
                 <button type="button" @click="creating = false" class="inline-flex items-center gap-2 rounded-lg border border-gray-300 dark:border-gray-600 px-4 py-2 text-sm font-medium hover:bg-gray-50 active:bg-gray-100 dark:hover:bg-gray-700 dark:active:bg-gray-700 transition-colors">Cancel</button>
             </div>
-        </form>
+        </form>{% endif %}
 
         {% if mgmt_keys %}
         <div class="overflow-x-auto">
@@ -263,10 +265,10 @@
                         <td class="py-2 pr-3 text-gray-500 dark:text-gray-400">{{ key.last_used_at | display_dt if key.last_used_at else 'Never' }}</td>
                         <td class="py-2 pr-3 text-gray-500 dark:text-gray-400">{{ key.expires_at | display_dt if key.expires_at else 'Never' }}</td>
                         <td class="py-2 pr-3 text-right">
-                            {% if key.revoked_at %}
-                            <span class="inline-flex items-center rounded-full bg-gray-100 dark:bg-gray-700 px-2 py-0.5 text-xs font-medium text-gray-500 dark:text-gray-400">revoked</span>
+                            {% if key.revoked_at or not request.state.can_edit %}
+                            <span class="inline-flex items-center rounded-full bg-gray-100 dark:bg-gray-700 px-2 py-0.5 text-xs font-medium text-gray-500 dark:text-gray-400">{{ "revoked" if key.revoked_at else "active" }}</span>
                             {% else %}
-                            <form action="/settings/keys/{{ key.id }}/revoke" method="post" class="inline">
+                            <form action="/settings/keys/{{ key.id }}/revoke" method="post" class="inline" data-confirm="Revoke the key “{{ key.label }}”? Anything that uses it stops working at once.">
                                 <input type="hidden" name="csrf_token" value="{{ csrf_token_for(request) }}">
                                 <button type="submit" class="text-xs font-medium text-red-600 dark:text-red-400 hover:underline">Revoke</button>
                             </form>
@@ -285,5 +287,93 @@
         </div>
         {% endif %}
     </div>
+
+    {% if flash.user_message %}<div data-toast="{{ flash.user_message }}" hidden></div>{% endif %}
+    {% if request.state.user_id %}
+    <!-- Own password -->
+    <section id="password" class="rounded-xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-5" aria-labelledby="password-heading">
+        <h2 id="password-heading" class="text-sm font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-4">Your password</h2>
+        {% if flash.password_error %}<p class="mb-4 text-sm text-red-600 dark:text-red-400" role="alert">{{ flash.password_error }}</p>{% endif %}
+        <form action="/settings/password" method="post" class="grid gap-4 sm:grid-cols-2">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token_for(request) }}">
+            <div>
+                <label for="current-password" class="block text-sm font-medium mb-1">Current password</label>
+                <input id="current-password" type="password" name="current_password" required autocomplete="current-password" class="block w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 px-3 py-2 text-sm focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent">
+            </div>
+            <div>
+                <label for="new-password" class="block text-sm font-medium mb-1">New password</label>
+                <input id="new-password" type="password" name="new_password" required minlength="{{ min_password }}" autocomplete="new-password" class="block w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 px-3 py-2 text-sm focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent">
+                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">At least {{ min_password }} characters. Other browsers are signed out.</p>
+            </div>
+            <div><button type="submit" class="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-contrast hover:bg-accent/90 active:bg-accent/80 transition-colors">Change password</button></div>
+        </form>
+    </section>
+    {% endif %}
+
+    {% if request.state.can_edit %}
+    <!-- Users -->
+    <section id="users" class="rounded-xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-5" aria-labelledby="users-heading" x-data="{ adding: {{ 'true' if flash.user_error else 'false' }} }">
+        <div class="flex flex-wrap items-start justify-between gap-3 mb-4">
+            <div class="max-w-2xl">
+                <h2 id="users-heading" class="text-sm font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-2">Users</h2>
+                <p class="text-sm text-gray-500 dark:text-gray-400">People who can sign in here. The owner account, <strong class="font-medium">{{ settings.admin_username }}</strong>, is set with environment variables and is the only one that can use a password on the API.</p>
+            </div>
+            <button type="button" x-show="!adding" @click="adding = true; $nextTick(() => $refs.username.focus())" class="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-contrast hover:bg-accent/90 active:bg-accent/80 transition-colors">Add user</button>
+        </div>
+        {% if flash.user_error %}<p class="mb-4 text-sm text-red-600 dark:text-red-400" role="alert">{{ flash.user_error }}</p>{% endif %}
+        <form x-show="adding" x-cloak action="/settings/users" method="post" class="mb-5 grid gap-4 sm:grid-cols-3 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/40 p-4">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token_for(request) }}">
+            <div>
+                <label for="user-name" class="block text-sm font-medium mb-1">Username</label>
+                <input x-ref="username" id="user-name" name="username" value="{{ flash.username or '' }}" required maxlength="64" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off" class="block w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 px-3 py-2 text-sm focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent">
+            </div>
+            <div>
+                <label for="user-password" class="block text-sm font-medium mb-1">Password</label>
+                <input id="user-password" type="password" name="password" required minlength="{{ min_password }}" autocomplete="new-password" class="block w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 px-3 py-2 text-sm focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent">
+                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">At least {{ min_password }} characters</p>
+            </div>
+            <div>
+                <label for="user-role" class="block text-sm font-medium mb-1">Role</label>
+                <select id="user-role" name="role" class="block w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 px-3 py-2 text-sm focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent"><option value="viewer" {% if '' != 'admin' %}selected{% endif %}>Viewer: can read everything</option><option value="admin" {% if '' == 'admin' %}selected{% endif %}>Admin: can change everything</option></select>
+            </div>
+            <div class="flex gap-2 sm:col-span-3">
+                <button type="submit" class="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-contrast hover:bg-accent/90 active:bg-accent/80 transition-colors">Add user</button>
+                <button type="button" @click="adding = false" class="inline-flex items-center gap-2 rounded-lg border border-gray-300 dark:border-gray-600 px-4 py-2 text-sm font-medium hover:bg-gray-50 active:bg-gray-100 dark:hover:bg-gray-700 dark:active:bg-gray-700 transition-colors">Cancel</button>
+            </div>
+        </form>
+        <ul class="divide-y divide-gray-200 dark:divide-gray-700">
+            {% for person in users %}
+            <li class="py-3" x-data="{ editing: false }">
+                <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+                    <span class="font-medium break-all">{{ person.username }}</span>
+                    <span class="inline-flex rounded-full bg-gray-100 dark:bg-gray-700 px-2 py-0.5 text-xs font-medium">{{ person.role }}</span>
+                    <span class="mr-auto text-gray-500 dark:text-gray-400">{% if person.last_login_at %}Last signed in {{ person.last_login_at | display_dt }}{% else %}Never signed in{% endif %}</span>
+                    <button type="button" @click="editing = !editing" :aria-expanded="editing" class="inline-flex items-center gap-2 rounded-lg border border-gray-300 dark:border-gray-600 px-4 py-2 text-sm font-medium hover:bg-gray-50 active:bg-gray-100 dark:hover:bg-gray-700 dark:active:bg-gray-700 transition-colors">Edit</button>
+                </div>
+                <div x-show="editing" x-cloak class="mt-3 space-y-3">
+                    <form action="/settings/users/{{ person.id }}" method="post" class="grid gap-4 sm:grid-cols-2">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token_for(request) }}">
+                        <div>
+                            <label for="role-{{ person.id }}" class="block text-sm font-medium mb-1">Role</label>
+                            <select id="role-{{ person.id }}" name="role" class="block w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 px-3 py-2 text-sm focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent"><option value="viewer" {% if person.role != 'admin' %}selected{% endif %}>Viewer: can read everything</option><option value="admin" {% if person.role == 'admin' %}selected{% endif %}>Admin: can change everything</option></select>
+                        </div>
+                        <div>
+                            <label for="password-{{ person.id }}" class="block text-sm font-medium mb-1">New password (optional)</label>
+                            <input id="password-{{ person.id }}" type="password" name="password" minlength="{{ min_password }}" autocomplete="new-password" class="block w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 px-3 py-2 text-sm focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent">
+                        </div>
+                        <div><button type="submit" class="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-contrast hover:bg-accent/90 active:bg-accent/80 transition-colors">Save</button></div>
+                    </form>
+                    <form action="/settings/users/{{ person.id }}/delete" method="post" data-confirm="Delete {{ person.username }}? They are signed out at once.">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token_for(request) }}">
+                        <button type="submit" class="text-sm font-medium text-red-600 dark:text-red-400 hover:underline">Delete user</button>
+                    </form>
+                </div>
+            </li>
+            {% else %}
+            <li class="py-3 text-sm text-gray-500 dark:text-gray-400">Nobody else yet.</li>
+            {% endfor %}
+        </ul>
+    </section>
+    {% endif %}
 </div>
 {% endblock %}

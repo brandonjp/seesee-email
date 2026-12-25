@@ -17,7 +17,7 @@ logger = logging.getLogger("seesee")
 _db: aiosqlite.Connection | None = None
 _startup_time: float = 0.0
 
-SCHEMA_VERSION = 7
+SCHEMA_VERSION = 8
 
 SCHEMA_SQL = """
 CREATE TABLE IF NOT EXISTS metadata (
@@ -118,6 +118,16 @@ CREATE TABLE IF NOT EXISTS email_tracking (
     first_clicked_at     DATETIME,
     last_clicked_at      DATETIME,
     clicked_links        TEXT NOT NULL DEFAULT '[]'
+);
+
+CREATE TABLE IF NOT EXISTS users (
+    id              TEXT PRIMARY KEY,
+    username        TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    password_hash   TEXT NOT NULL,
+    role            TEXT NOT NULL CHECK (role IN ('viewer', 'admin')),
+    session_version INTEGER NOT NULL DEFAULT 1,
+    created_at      DATETIME NOT NULL,
+    last_login_at   DATETIME
 );
 
 CREATE TABLE IF NOT EXISTS api_keys (

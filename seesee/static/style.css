@@ -1,4 +1,4 @@
-/* SeeSee — custom styles beyond Tailwind CDN */
+/* SeeSee — custom styles beyond the bundled Tailwind build (tailwind.css) */
 
 /* ------------------------------------------------------------------ */
 /* Theme system — CSS custom properties                                */
@@ -411,4 +411,9 @@ a.inline-flex:active {
     .code-copy-btn:focus {
         opacity: 1;
     }
+}
+
+/* Hidden until Alpine has initialised */
+[x-cloak] {
+    display: none !important;
 }

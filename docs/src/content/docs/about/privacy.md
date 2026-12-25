@@ -81,7 +81,7 @@ All data is stored locally on your server:
 - **Database:** Single SQLite file at the configured `SEESEE_DB_PATH` (default `/data/seesee.db`)
 - **No cloud services** — SeeSee makes no outbound connections
 - **No telemetry** — no usage data is sent anywhere
-- **Minimal external requests** — the Web UI loads Tailwind CSS and Alpine.js from CDN for client-side rendering. No other external requests are made
+- **No CDN in the admin UI** — its scripts and styles ship with SeeSee. Two exceptions: the API docs page at `/docs` loads Swagger UI from a public CDN, and an email preview loads the remote images that email contains
 
 ## GDPR considerations
 

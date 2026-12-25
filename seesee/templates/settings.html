@@ -128,8 +128,9 @@
         <p class="text-sm text-gray-500 dark:text-gray-400 mb-4">
             Deletes emails over the retention limits now instead of waiting for the next scheduled run.
         </p>
-        <div x-data="{ running: false }">
-            <button @click="running = true; fetch('/settings/cleanup', { method: 'POST', headers: { 'X-CSRF-Token': document.querySelector('meta[name=csrf-token]').content } }).then(r => { running = false; if (r.redirected) window.location = r.url; else window.location = '/settings?cleanup=1'; }).catch(() => { running = false; showToast('Cleanup failed', 'error'); })"
+        <form method="post" action="/settings/cleanup" x-data="{ running: false }" @submit="running = true">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token_for(request) }}">
+            <button type="submit"
                     :disabled="running"
                     class="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-contrast hover:bg-accent/90 active:bg-accent/80 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
                 <svg x-show="!running" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
@@ -137,7 +138,7 @@
                 <span x-show="!running">Run Cleanup Now</span>
                 <span x-show="running">Running...</span>
             </button>
-        </div>
+        </form>
         </div>
     </div>
     </div>

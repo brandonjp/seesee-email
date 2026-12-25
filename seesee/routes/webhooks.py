@@ -13,6 +13,7 @@ import time
 
 from fastapi import APIRouter, HTTPException, Query, Request, status
 
+from seesee import tracking
 from seesee.config import settings
 from seesee.database import get_db
 from seesee.models import WebhookEventResult, WebhookResponse
@@ -110,6 +111,41 @@ def _verify_sendgrid_token(token: str | None, secret: str) -> bool:
     return hmac.compare_digest(token, secret)
 
 
+def _is_event(value: object) -> bool:
+    """Whether a decoded JSON value looks like an event we can read."""
+    return isinstance(value, dict) and isinstance(value.get("data", {}), dict)
+
+
+def _message_id(provider: str, event: dict) -> str:
+    """Return the provider's message id from an event, or an empty string."""
+    data = event.get("data") if provider == "resend" else event
+    value = data.get("email_id" if provider == "resend" else "sg_message_id") if data else None
+    return value if isinstance(value, str) else ""
+
+
+async def _record_tracking(provider: str, events: list[dict]) -> list[WebhookEventResult]:
+    """Record opens and clicks for apps that opted in. Everything else is ignored."""
+    results = []
+    for event_obj in events:
+        event = tracking.parse_event(provider, event_obj)
+        message_id = _message_id(provider, event_obj)
+        if event is None or not message_id:
+            continue
+        email_id = await _match(provider, message_id)
+        if email_id is None or not await tracking.is_enabled(email_id):
+            continue
+        await tracking.record(email_id, event)
+        results.append(
+            WebhookEventResult(
+                provider_message_id=message_id,
+                event_type=event.kind,
+                email_id=email_id,
+                matched=True,
+            )
+        )
+    return results
+
+
 def _parse_resend_events(payload: dict) -> list[tuple[str, str, str]]:
     """Parse Resend webhook payload into (provider_message_id, event_type, new_status) tuples."""
     events = []
@@ -118,8 +154,7 @@ def _parse_resend_events(payload: dict) -> list[tuple[str, str, str]]:
     if not new_status:
         return events
 
-    data = payload.get("data", {})
-    provider_message_id = data.get("email_id", "")
+    provider_message_id = _message_id("resend", payload)
     if provider_message_id:
         events.append((provider_message_id, event_type, new_status))
 
@@ -143,18 +178,15 @@ def _parse_sendgrid_events(payload: list | dict) -> list[tuple[str, str, str]]:
         if not new_status:
             continue
 
-        sg_message_id = event_obj.get("sg_message_id", "")
+        sg_message_id = _message_id("sendgrid", event_obj)
         if sg_message_id:
             events.append((sg_message_id, event_type, new_status))
 
     return events
 
 
-async def _match_and_update(provider: str, provider_message_id: str, new_status: str) -> str | None:
-    """Find an email by provider + provider_message_id and update its status.
-
-    Returns the email ID if matched, None otherwise.
-    """
+async def _match(provider: str, provider_message_id: str) -> str | None:
+    """Return the id of the email with this provider message id, or None."""
     db = await get_db()
 
     # Exact match on provider + provider_message_id
@@ -174,10 +206,19 @@ async def _match_and_update(provider: str, provider_message_id: str, new_status:
         )
         row = await cursor.fetchone()
 
-    if row is None:
+    return row["id"] if row else None
+
+
+async def _match_and_update(provider: str, provider_message_id: str, new_status: str) -> str | None:
+    """Find an email by provider + provider_message_id and update its status.
+
+    Returns the email ID if matched, None otherwise.
+    """
+    email_id = await _match(provider, provider_message_id)
+    if email_id is None:
         return None
 
-    email_id = row["id"]
+    db = await get_db()
     await db.execute(
         "UPDATE emails SET status = ? WHERE id = ?",
         (new_status, email_id),
@@ -253,13 +294,14 @@ async def receive_webhook(
             detail=f"Invalid JSON payload: {exc}",
         ) from exc
 
+    # Drop anything that is not an object, so one odd event cannot fail the batch
+    raw_events = [e for e in (payload if isinstance(payload, list) else [payload]) if _is_event(e)]
+
     # --- Extract events ---
     if provider == "resend":
-        parsed_events = _parse_resend_events(payload)
-    elif provider == "sendgrid":
-        parsed_events = _parse_sendgrid_events(payload)
+        parsed_events = [parsed for e in raw_events for parsed in _parse_resend_events(e)]
     else:
-        parsed_events = []
+        parsed_events = _parse_sendgrid_events(raw_events)
 
     # --- Match and update ---
     results: list[WebhookEventResult] = []
@@ -279,6 +321,12 @@ async def receive_webhook(
                 matched=matched,
             )
         )
+
+    # Only a verified sender may add personal data, so this needs the secret
+    if secret:
+        tracked = await _record_tracking(provider, raw_events)
+        matched_count += len(tracked)
+        results.extend(tracked)
 
     return WebhookResponse(
         processed=len(results),

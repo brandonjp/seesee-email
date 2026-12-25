@@ -6,7 +6,7 @@ import pytest
 
 from seesee.auth import hash_secret
 from seesee.config import settings
-from seesee.database import close_db, init_db
+from seesee.database import SCHEMA_VERSION, close_db, init_db
 from seesee.timezone import utc_now_iso
 
 _SEED_METADATA_SQL = """
@@ -53,7 +53,7 @@ def _seed_v3_db(db_path: str, api_key_hash: str, key_prefix: str | None) -> None
 
 @pytest.mark.asyncio
 async def test_fresh_db_has_api_keys_table():
-    """A fresh database is born at v4 with the api_keys table."""
+    """A fresh database is born at the current version with the api_keys table."""
     await init_db()
     from seesee.database import _db
 
@@ -63,7 +63,7 @@ async def test_fresh_db_has_api_keys_table():
 
     cursor = await _db.execute("SELECT value FROM metadata WHERE key = 'schema_version'")
     row = await cursor.fetchone()
-    assert row[0] == "4"
+    assert row[0] == str(SCHEMA_VERSION)
 
 
 @pytest.mark.asyncio

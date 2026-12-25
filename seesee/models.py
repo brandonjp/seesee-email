@@ -99,6 +99,21 @@ class EmailSummary(BaseModel):
     created_at: datetime
 
 
+class EmailTracking(BaseModel):
+    """What a provider reported about opens and clicks, if the app records them."""
+
+    open_count: int = 0
+    automatic_open_count: int = Field(
+        0, description="Opens the provider flagged as made by a mail proxy, not a person"
+    )
+    first_opened_at: datetime | None = None
+    last_opened_at: datetime | None = None
+    click_count: int = 0
+    first_clicked_at: datetime | None = None
+    last_clicked_at: datetime | None = None
+    clicked_links: list[str] = []
+
+
 class EmailDetail(EmailSummary):
     """Full email detail including body content."""
 
@@ -113,6 +128,7 @@ class EmailDetail(EmailSummary):
     bcc_addresses: list[str] | None = None
     reply_to: str | None = None
     tags: list[str] | None = None
+    tracking: EmailTracking | None = None
 
 
 class EmailListResponse(BaseModel):
@@ -142,6 +158,7 @@ class AppCreateRequest(BaseModel):
     retention_max_age_days: int | None = None
     retention_degrade_to_text_days: int | None = Field(None, ge=-1, description=_DEGRADE_HELP)
     retention_degrade_to_preview_days: int | None = Field(None, ge=-1, description=_DEGRADE_HELP)
+    track_engagement: bool = False
 
 
 class AppUpdateRequest(BaseModel):
@@ -153,6 +170,7 @@ class AppUpdateRequest(BaseModel):
     retention_max_age_days: int | None = None
     retention_degrade_to_text_days: int | None = Field(None, ge=-1, description=_DEGRADE_HELP)
     retention_degrade_to_preview_days: int | None = Field(None, ge=-1, description=_DEGRADE_HELP)
+    track_engagement: bool | None = None
 
 
 class AppResponse(BaseModel):
@@ -166,6 +184,7 @@ class AppResponse(BaseModel):
     retention_max_age_days: int | None = None
     retention_degrade_to_text_days: int | None = None
     retention_degrade_to_preview_days: int | None = None
+    track_engagement: bool = False
     created_at: datetime
     last_activity_at: datetime | None = None
 
@@ -277,6 +296,7 @@ class ExportEmail(BaseModel):
     logged_at: datetime
     cc_addresses: list[str] | None = None
     bcc_addresses: list[str] | None = None
+    tracking: EmailTracking | None = None
 
 
 class ExportResponse(BaseModel):
@@ -298,7 +318,7 @@ class WebhookEventResult(BaseModel):
 
     provider_message_id: str
     event_type: str
-    new_status: str
+    new_status: str | None = None
     email_id: str | None = None
     matched: bool = False
 

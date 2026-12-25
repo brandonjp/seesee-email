@@ -27,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 > behaviour and a raised dependency floor.
 
 ### Added
+- **Optional open and click records.** Off by default and set per app. SeeSee stores what a verified Resend or SendGrid webhook reports: counts, first and last times, and clicked links without query strings or tokens. No IP addresses or devices, no SeeSee pixel, no link rewriting, no redirect; the email is unchanged either way. Opens made by a mail proxy are counted apart. New: `track_engagement` on an app, `tracking` on an email and in exports, `DELETE /api/v1/apps/{id}/tracking` (v0.23.0-dev)
 - Keys minted on an app's page can expire (90 or 365 days). The default stays "Never", and the key table shows the expiry (v0.23.0-dev)
 - An app can opt out of a global body-degradation schedule: tick "Never for this app" in its settings, or send `-1` over the API. `0` and empty still mean "use the system default" (v0.23.0-dev)
 - **Export a search as CSV or JSON.** The email list has export buttons that download every match, bodies included, not just the page on screen. The list also gained from/to date filters, in your display timezone, which apply to export and bulk delete too (v0.23.0-dev)
@@ -51,6 +52,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`uvicorn[standard]` floor raised from `>=0.30.0` to `>=0.31.0`.** CIDR notation in `forwarded_allow_ips` only works from 0.31; 0.30.x compares trusted hosts as plain strings, so the new private-range default would have matched nothing and silently reintroduced the insecure-cookie bug it exists to prevent (v0.21.0-dev)
 
 ### Fixed
+- A webhook batch with an entry that is not an object no longer fails the whole batch with a 500 (v0.23.0-dev)
 - `date_to=YYYY-MM-DD` includes that day; it used to stop at midnight, before any of that day's email. An unreadable date on `GET` or `DELETE /api/v1/emails` is a 422 instead of a string comparison. Paging and sorting links keep a search containing `&` or `=` (v0.23.0-dev)
 - Deleting an app from the web UI failed with a 500 when the app had any API key, and apps created in the UI showed "No keys yet" until the first request. The UI and the REST API now share one implementation of create, rotate, and delete (v0.23.0-dev)
 - **Accent colors, themes, and the dark/light toggle now work.** `base.html` set `tailwind.config` before the Tailwind script had loaded, so every page threw `tailwind is not defined` and the config was dropped. Primary buttons rendered as plain text, the volume chart's bars were transparent, and theme choices were saved but never shown (v0.22.0-dev)

@@ -3,12 +3,14 @@
 import csv
 import io
 import json
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, Iterable
 from datetime import UTC, datetime
 
+import aiosqlite
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from fastapi.responses import StreamingResponse
 
+from seesee import tracking
 from seesee.database import get_db
 from seesee.dependencies import require_admin
 from seesee.models import ExportEmail, ExportResponse
@@ -39,6 +41,7 @@ _CSV_COLUMNS = [
     "logged_at",
     "cc_addresses",
     "bcc_addresses",
+    "tracking",
 ]
 
 
@@ -47,6 +50,17 @@ def _parse_json_or_none(value: str | None) -> list | None:
     if value is None:
         return None
     return json.loads(value)
+
+
+async def _rows_to_export_emails(rows: Iterable[aiosqlite.Row]) -> list[ExportEmail]:
+    """Convert database rows to ExportEmails, with tracking records where they exist."""
+    emails = [_row_to_export_email(dict(row)) for row in rows]
+    for start in range(0, len(emails), _EXPORT_BATCH):
+        batch = emails[start : start + _EXPORT_BATCH]
+        records = await tracking.load([email.id for email in batch])
+        for email in batch:
+            email.tracking = records.get(email.id)
+    return emails
 
 
 def _row_to_export_email(row: dict) -> ExportEmail:
@@ -106,6 +120,7 @@ def _csv_rows(emails: list[ExportEmail], header: bool = True) -> str:
                 str(email.logged_at),
                 json.dumps(email.cc_addresses) if email.cc_addresses else "",
                 json.dumps(email.bcc_addresses) if email.bcc_addresses else "",
+                email.tracking.model_dump_json() if email.tracking else "",
             ]
         )
     return output.getvalue()
@@ -137,7 +152,7 @@ async def stream_search_export(
             f"SELECT {_EXPORT_COLS} FROM emails WHERE id IN ({placeholders})",  # noqa: S608
             batch,
         )
-        by_id = {row["id"]: _row_to_export_email(dict(row)) for row in await cursor.fetchall()}
+        by_id = {email.id: email for email in await _rows_to_export_emails(await cursor.fetchall())}
         emails = [by_id[email_id] for email_id in batch if email_id in by_id]
         if as_csv:
             yield _csv_rows(emails, header=False)
@@ -193,7 +208,7 @@ async def export_recipient_data(
     cursor = await db.execute(query_sql, [like_pattern, like_pattern, like_pattern])
     rows = await cursor.fetchall()
 
-    emails = [_row_to_export_email(dict(row)) for row in rows]
+    emails = await _rows_to_export_emails(rows)
 
     if _wants_csv(request, format):
         csv_content = _csv_rows(emails)

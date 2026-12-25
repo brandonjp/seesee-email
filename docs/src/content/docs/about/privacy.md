@@ -30,8 +30,31 @@ SeeSee logs **metadata and content of sent emails**. For each email:
 - **Attachments** — MIME attachments are not stored (SMTP ingest skips them)
 - **Original raw email** — only parsed fields are stored
 - **Recipient inbox data** — SeeSee is log-only, it doesn't access inboxes
-- **Tracking data** — no open tracking, click tracking, or analytics
+- **Tracking data, unless you turn it on** — see [Open and click records](#open-and-click-records)
 - **User accounts** — there's one admin account, no multi-user data
+
+## Open and click records
+
+Off by default, and set per app. SeeSee itself never adds a tracking pixel, rewrites a link, or
+redirects anybody, so an email is the same whether this is on or off. If your provider (Resend or
+SendGrid) already tracks opens and clicks and sends them to SeeSee's webhook, you can tick
+**Record opens and clicks** in the app's settings.
+
+| Recorded | Never recorded |
+|----------|----------------|
+| Number of opens and clicks | IP address |
+| First and last time of each | Device, browser, or mail program |
+| Opens the provider marks as automatic (counted apart) | Location |
+| Up to 20 clicked links: scheme, host, and path | Query strings, fragments, and path parts that look like a token or an address |
+
+- Only a webhook with a configured secret is used. Without `SEESEE_WEBHOOK_SECRET_RESEND` or
+  `SEESEE_WEBHOOK_SECRET_SENDGRID` nothing is recorded.
+- An open is a hint, not proof. Some mail programs load images by themselves, others block them.
+- Records are deleted with their email. **Delete open and click records** on the app page, or
+  `DELETE /api/v1/apps/{id}/tracking`, removes them and keeps the emails.
+- They are part of a recipient's data export.
+- Whether you need consent or a notice depends on where your recipients live. The provider's own
+  tracking is a separate switch in the provider's dashboard.
 
 ## Body storage modes
 

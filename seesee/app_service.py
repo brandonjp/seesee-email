@@ -12,6 +12,13 @@ from seesee.database import get_db
 from seesee.helpers import VALID_BODY_STORAGE_MODES
 from seesee.timezone import utc_now, utc_now_iso
 
+# The app fields that are safe to show: everything except credentials.
+APP_COLUMNS = (
+    "id, name, slug, body_storage_mode, retention_max_count, retention_max_age_days, "
+    "retention_degrade_to_text_days, retention_degrade_to_preview_days, track_engagement, "
+    "created_at, last_activity_at"
+)
+
 
 async def create_app_record(
     *,
@@ -21,6 +28,7 @@ async def create_app_record(
     retention_max_age_days=None,
     retention_degrade_to_text_days=None,
     retention_degrade_to_preview_days=None,
+    track_engagement=False,
     created_by="admin",
 ) -> dict:
     """Register a new application. Returns API key and SMTP credentials (shown once)."""
@@ -57,8 +65,8 @@ async def create_app_record(
         """INSERT INTO apps (id, name, slug, api_key, key_prefix, smtp_username, smtp_password,
                              body_storage_mode, retention_max_count, retention_max_age_days,
                              retention_degrade_to_text_days, retention_degrade_to_preview_days,
-                             created_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                             track_engagement, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
         (
             app_id,
             name,
@@ -72,6 +80,7 @@ async def create_app_record(
             retention_max_age_days,
             retention_degrade_to_text_days,
             retention_degrade_to_preview_days,
+            bool(track_engagement),
             now_iso,
         ),
     )
@@ -102,6 +111,7 @@ async def create_app_record(
         "retention_max_age_days": retention_max_age_days,
         "retention_degrade_to_text_days": retention_degrade_to_text_days,
         "retention_degrade_to_preview_days": retention_degrade_to_preview_days,
+        "track_engagement": bool(track_engagement),
         "created_at": now,
         "last_activity_at": None,
         "api_key": api_key,

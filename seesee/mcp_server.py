@@ -15,12 +15,12 @@ from mcp.server.fastmcp import FastMCP
 from mcp.types import Tool
 from starlette.responses import JSONResponse
 
-from seesee import keys
-from seesee.app_service import create_app_record
+from seesee import keys, tracking
+from seesee.app_service import APP_COLUMNS, create_app_record
 from seesee.config import settings
 from seesee.database import get_db
+from seesee.filters import EmailFilters, build_where
 from seesee.routes.ui import API_KEY_PLACEHOLDER, _build_env_vars
-from seesee.search import normalize_fts_query
 from seesee.timezone import iso_in_days
 
 # Single source of truth: drives BOTH tools/list filtering and dispatch checks.
@@ -116,40 +116,18 @@ _EMAIL_SUMMARY_COLUMNS = (
 )
 
 
-# emails_fts duplicates several emails column names (subject, to_addresses, ...),
-# so every selected column must be e.-prefixed when the FTS join is present.
-_EMAIL_SUMMARY_SELECT = ", ".join(f"e.{col.strip()}" for col in _EMAIL_SUMMARY_COLUMNS.split(","))
-
-
 async def search_emails(
     query: str = "", app_id: str = "", status: str = "", limit: int = 20
 ) -> str:
     """Search logged emails (FTS5 over subject/body/addresses). All filters
     optional. Free-text queries are normalized (see seesee.search) so ordinary
-    input like an email address cannot raise an FTS5 syntax error. The FTS table
-    is joined UNALIASED because `emails_fts MATCH ?` names the table."""
+    input like an email address cannot raise an FTS5 syntax error."""
     limit = max(1, min(int(limit), 100))
-    conditions, params = [], []
-    joins = ""
     db = await get_db()
-    if query:
-        match = await normalize_fts_query(db, query)
-        if match is None:
-            # No searchable term — nothing can match.
-            return json.dumps([])
-        joins = "JOIN emails_fts ON emails_fts.rowid = e.rowid"
-        conditions.append("emails_fts MATCH ?")
-        params.append(match)
-    if app_id:
-        conditions.append("e.app_id = ?")
-        params.append(app_id)
-    if status:
-        conditions.append("e.status = ?")
-        params.append(status)
-    where = f"WHERE {' AND '.join(conditions)}" if conditions else ""
+    where, params = await build_where(db, EmailFilters(q=query, app_id=app_id, status=status))
     cursor = await db.execute(
-        f"SELECT {_EMAIL_SUMMARY_SELECT} "  # noqa: S608
-        f"FROM emails e {joins} {where} ORDER BY e.logged_at DESC LIMIT ?",
+        f"SELECT {_EMAIL_SUMMARY_COLUMNS} FROM emails {where} "  # noqa: S608
+        "ORDER BY logged_at DESC LIMIT ?",
         (*params, limit),
     )
     rows = await cursor.fetchall()
@@ -164,7 +142,9 @@ async def get_email(email_id: str) -> str:
     row = await cursor.fetchone()
     if row is None:
         raise ValueError(f"No email with id {email_id!r}")
-    return json.dumps(dict(row), default=str)
+    record = (await tracking.load([email_id])).get(email_id)
+    result = {**dict(row), "tracking": record.model_dump() if record else None}
+    return json.dumps(result, default=str)
 
 
 async def list_recent_failures(limit: int = 20) -> str:
@@ -229,18 +209,11 @@ async def revoke_app_key(app_id: str, key_id: str) -> str:
     return json.dumps({"revoked": key_id})
 
 
-_APP_COLUMNS = (
-    "id, name, slug, body_storage_mode, retention_max_count, retention_max_age_days, "
-    "retention_degrade_to_text_days, retention_degrade_to_preview_days, created_at, "
-    "last_activity_at"
-)
-
-
 async def list_apps() -> str:
     """List registered apps (no credentials)."""
     db = await get_db()
     cursor = await db.execute(
-        f"SELECT {_APP_COLUMNS} FROM apps ORDER BY created_at DESC"  # noqa: S608
+        f"SELECT {APP_COLUMNS} FROM apps ORDER BY created_at DESC"  # noqa: S608
     )
     rows = await cursor.fetchall()
     return json.dumps([dict(r) for r in rows], default=str)
@@ -250,7 +223,7 @@ async def get_app(app_id: str) -> str:
     """One app record plus its key METADATA (never hashes or plaintext)."""
     db = await get_db()
     cursor = await db.execute(
-        f"SELECT {_APP_COLUMNS} FROM apps WHERE id = ?",  # noqa: S608
+        f"SELECT {APP_COLUMNS} FROM apps WHERE id = ?",  # noqa: S608
         (app_id,),
     )
     row = await cursor.fetchone()

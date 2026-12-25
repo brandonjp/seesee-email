@@ -8,9 +8,7 @@ Listens on a configurable port (default 2525) and:
 
 import email
 import email.policy
-import json
 import logging
-import uuid
 import warnings
 from email.message import EmailMessage
 
@@ -19,9 +17,9 @@ from aiosmtpd.smtp import SMTP, AuthResult, Envelope, LoginPassword, Session
 
 from seesee.config import settings
 from seesee.database import get_db
-from seesee.helpers import apply_body_storage_mode
 from seesee.keys import resolve_smtp_password
-from seesee.timezone import utc_now_iso
+from seesee.models import EmailLogRequest
+from seesee.store import insert_email
 
 logger = logging.getLogger("seesee.smtp")
 
@@ -253,17 +251,23 @@ class SeeSeeHandler:
                 from_address = envelope.mail_from
 
             # Store to database
-            email_id = await _store_email(
-                app=app,
-                to_addresses=to_addresses,
-                from_address=from_address,
-                subject=parsed["subject"],
-                body_html=parsed["body_html"],
-                body_text=parsed["body_text"],
+            # model_construct: a real message may have no subject or recipient, which
+            # the REST validation would refuse
+            email_id = await insert_email(
+                EmailLogRequest.model_construct(
+                    to=to_addresses,
+                    from_address=from_address,
+                    subject=parsed["subject"],
+                    body_html=parsed["body_html"],
+                    body_text=parsed["body_text"],
+                    cc=parsed["cc_addresses"],
+                    reply_to=parsed["reply_to"],
+                ),
+                app,
+                ingest_method="smtp",
                 body_size_bytes=parsed["body_size_bytes"],
-                cc_addresses=parsed["cc_addresses"],
-                reply_to=parsed["reply_to"],
             )
+            await (await get_db()).commit()
 
             logger.info(
                 "SMTP email logged: id=%s app=%s to=%s",
@@ -276,80 +280,6 @@ class SeeSeeHandler:
         except Exception:
             logger.exception("Failed to process SMTP message")
             return "451 Requested action aborted: error in processing"
-
-
-# ---------------------------------------------------------------------------
-# Database insertion
-# ---------------------------------------------------------------------------
-
-
-async def _store_email(
-    *,
-    app: dict,
-    to_addresses: list[str],
-    from_address: str,
-    subject: str,
-    body_html: str | None,
-    body_text: str | None,
-    body_size_bytes: int,
-    cc_addresses: list[str] | None,
-    reply_to: str | None,
-) -> str:
-    """Insert the parsed email into the database. Returns the email_id."""
-    db = await get_db()
-
-    email_id = str(uuid.uuid4())
-    now_iso = utc_now_iso()
-
-    # Apply the app's body_storage_mode
-    stored_html, stored_text, body_preview, _ = apply_body_storage_mode(
-        body_html, body_text, app["body_storage_mode"]
-    )
-
-    to_json = json.dumps(to_addresses)
-    cc_json = json.dumps(cc_addresses) if cc_addresses else None
-
-    await db.execute(
-        """INSERT INTO emails (
-            id, app_id, to_addresses, from_address, subject,
-            body_html, body_text, body_preview, body_size_bytes,
-            status, provider, provider_message_id, error_message,
-            metadata, cc_addresses, bcc_addresses, reply_to, tags,
-            ingest_method, logged_at, created_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
-        (
-            email_id,
-            app["id"],
-            to_json,
-            from_address,
-            subject,
-            stored_html,
-            stored_text,
-            body_preview,
-            body_size_bytes,
-            "sent",
-            None,  # provider
-            None,  # provider_message_id
-            None,  # error_message
-            None,  # metadata
-            cc_json,
-            None,  # bcc_addresses
-            reply_to,
-            None,  # tags
-            "smtp",
-            now_iso,
-            now_iso,
-        ),
-    )
-
-    # Update app's last_activity_at
-    await db.execute(
-        "UPDATE apps SET last_activity_at = ? WHERE id = ?",
-        (now_iso, app["id"]),
-    )
-
-    await db.commit()
-    return email_id
 
 
 # ---------------------------------------------------------------------------

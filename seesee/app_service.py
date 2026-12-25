@@ -12,6 +12,13 @@ from seesee.database import get_db
 from seesee.helpers import VALID_BODY_STORAGE_MODES
 from seesee.timezone import utc_now, utc_now_iso
 
+# The app fields that are safe to show: everything except credentials.
+APP_COLUMNS = (
+    "id, name, slug, body_storage_mode, retention_max_count, retention_max_age_days, "
+    "retention_degrade_to_text_days, retention_degrade_to_preview_days, "
+    "created_at, last_activity_at"
+)
+
 
 async def create_app_record(
     *,

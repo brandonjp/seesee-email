@@ -15,7 +15,7 @@ from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 from starlette.responses import Response
 
 from seesee import keys
-from seesee.app_service import create_app_record, delete_app_record, rotate_primary_key
+from seesee.app_service import APP_COLUMNS, create_app_record, delete_app_record, rotate_primary_key
 from seesee.auth import (
     SESSION_COOKIE_NAME,
     create_session_token,
@@ -633,10 +633,7 @@ async def app_detail(
     tmpl = _get_templates()
 
     cursor = await db.execute(
-        "SELECT id, name, slug, body_storage_mode, retention_max_count, "
-        "retention_max_age_days, retention_degrade_to_text_days, "
-        "retention_degrade_to_preview_days, created_at, last_activity_at "
-        "FROM apps WHERE id = ?",
+        f"SELECT {APP_COLUMNS} FROM apps WHERE id = ?",  # noqa: S608
         (app_id,),
     )
     app = await cursor.fetchone()

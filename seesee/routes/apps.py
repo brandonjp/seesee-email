@@ -3,7 +3,7 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 
 from seesee import keys
-from seesee.app_service import create_app_record, delete_app_record, rotate_primary_key
+from seesee.app_service import APP_COLUMNS, create_app_record, delete_app_record, rotate_primary_key
 from seesee.database import get_db
 from seesee.dependencies import require_scope
 from seesee.helpers import VALID_BODY_STORAGE_MODES
@@ -52,27 +52,9 @@ async def list_apps() -> list[AppResponse]:
     """List all registered applications. Requires admin auth."""
     db = await get_db()
     cursor = await db.execute(
-        "SELECT id, name, slug, body_storage_mode, retention_max_count, "
-        "retention_max_age_days, retention_degrade_to_text_days, "
-        "retention_degrade_to_preview_days, created_at, last_activity_at "
-        "FROM apps ORDER BY created_at DESC"
+        f"SELECT {APP_COLUMNS} FROM apps ORDER BY created_at DESC"  # noqa: S608
     )
-    rows = await cursor.fetchall()
-    return [
-        AppResponse(
-            id=row["id"],
-            name=row["name"],
-            slug=row["slug"],
-            body_storage_mode=row["body_storage_mode"],
-            retention_max_count=row["retention_max_count"],
-            retention_max_age_days=row["retention_max_age_days"],
-            retention_degrade_to_text_days=row["retention_degrade_to_text_days"],
-            retention_degrade_to_preview_days=row["retention_degrade_to_preview_days"],
-            created_at=row["created_at"],
-            last_activity_at=row["last_activity_at"],
-        )
-        for row in rows
-    ]
+    return [AppResponse(**dict(row)) for row in await cursor.fetchall()]
 
 
 @router.get(
@@ -84,10 +66,7 @@ async def get_app(app_id: str) -> AppResponse:
     """Fetch a single app record. Requires apps:read."""
     db = await get_db()
     cursor = await db.execute(
-        "SELECT id, name, slug, body_storage_mode, retention_max_count, "
-        "retention_max_age_days, retention_degrade_to_text_days, "
-        "retention_degrade_to_preview_days, created_at, last_activity_at "
-        "FROM apps WHERE id = ?",
+        f"SELECT {APP_COLUMNS} FROM apps WHERE id = ?",  # noqa: S608
         (app_id,),
     )
     row = await cursor.fetchone()
@@ -107,10 +86,7 @@ async def update_app(app_id: str, request: AppUpdateRequest) -> AppResponse:
 
     # Verify app exists
     cursor = await db.execute(
-        "SELECT id, name, slug, body_storage_mode, retention_max_count, "
-        "retention_max_age_days, retention_degrade_to_text_days, "
-        "retention_degrade_to_preview_days, created_at, last_activity_at "
-        "FROM apps WHERE id = ?",
+        f"SELECT {APP_COLUMNS} FROM apps WHERE id = ?",  # noqa: S608
         (app_id,),
     )
     row = await cursor.fetchone()
@@ -155,25 +131,11 @@ async def update_app(app_id: str, request: AppUpdateRequest) -> AppResponse:
 
     # Return updated row
     cursor = await db.execute(
-        "SELECT id, name, slug, body_storage_mode, retention_max_count, "
-        "retention_max_age_days, retention_degrade_to_text_days, "
-        "retention_degrade_to_preview_days, created_at, last_activity_at "
-        "FROM apps WHERE id = ?",
+        f"SELECT {APP_COLUMNS} FROM apps WHERE id = ?",  # noqa: S608
         (app_id,),
     )
     updated = await cursor.fetchone()
-    return AppResponse(
-        id=updated["id"],
-        name=updated["name"],
-        slug=updated["slug"],
-        body_storage_mode=updated["body_storage_mode"],
-        retention_max_count=updated["retention_max_count"],
-        retention_max_age_days=updated["retention_max_age_days"],
-        retention_degrade_to_text_days=updated["retention_degrade_to_text_days"],
-        retention_degrade_to_preview_days=updated["retention_degrade_to_preview_days"],
-        created_at=updated["created_at"],
-        last_activity_at=updated["last_activity_at"],
-    )
+    return AppResponse(**dict(updated))
 
 
 @router.post(
